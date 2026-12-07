@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "marker-highlight",
+  "title": "Marker Highlight",
+  "description": "A highlighter pass behind the words that matter.",
+  "dependencies": [
+    "motion"
+  ],
+  "files": [
+    {
+      "path": "src/registry/hadley/marker-highlight.tsx",
+      "content": "\"use client\";\n\nimport { motion, useReducedMotion } from \"motion/react\";\n\ntype MarkerHighlightProps = {\n  children: React.ReactNode;\n  /** Seconds to wait after coming into view — stagger several highlights with this. */\n  delay?: number;\n  /** Seconds to draw. */\n  duration?: number;\n  /** \"marker\" fills behind the words; \"underline\" draws a thick rule under them. */\n  variant?: \"marker\" | \"underline\";\n  color?: string;\n  /** Replay every time it scrolls into view, or just once. */\n  once?: boolean;\n  className?: string;\n};\n\n/**\n * A highlighter pass behind the words that matter, drawn left to right as the\n * sentence scrolls into view. It wraps across lines like real ink.\n */\nexport function MarkerHighlight({\n  children,\n  delay = 0.2,\n  duration = 0.7,\n  variant = \"marker\",\n  color = \"rgb(19 24 27 / 0.09)\",\n  once = true,\n  className = \"\",\n}: MarkerHighlightProps) {\n  const reduce = useReducedMotion();\n  const marker = variant === \"marker\";\n\n  return (\n    <motion.mark\n      className={`text-inherit [box-decoration-break:clone] [-webkit-box-decoration-break:clone] ${marker ? \"rounded-[0.2em] px-[0.12em]\" : \"\"} ${className}`}\n      style={{\n        backgroundColor: \"transparent\",\n        backgroundImage: `linear-gradient(${color}, ${color})`,\n        backgroundRepeat: \"no-repeat\",\n        backgroundPosition: marker ? \"0 50%\" : \"0 92%\",\n        color: \"inherit\",\n      }}\n      initial={{ backgroundSize: reduce ? `100% ${marker ? \"88%\" : \"0.16em\"}` : `0% ${marker ? \"88%\" : \"0.16em\"}` }}\n      whileInView={{ backgroundSize: `100% ${marker ? \"88%\" : \"0.16em\"}` }}\n      viewport={{ once, amount: 0.8 }}\n      transition={{ duration, delay, ease: [0.65, 0, 0.35, 1] }}\n    >\n      {children}\n    </motion.mark>\n  );\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

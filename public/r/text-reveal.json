@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "text-reveal",
+  "title": "Text Reveal",
+  "description": "Words arrive one after another, like they're being said.",
+  "dependencies": [
+    "motion"
+  ],
+  "files": [
+    {
+      "path": "src/registry/hadley/text-reveal.tsx",
+      "content": "\"use client\";\n\nimport { motion, useReducedMotion } from \"motion/react\";\n\ntype TextRevealProps = {\n  text: string;\n  /** Reveal word by word, or letter by letter. */\n  by?: \"word\" | \"letter\";\n  /** Delay between units, in ms. */\n  stagger?: number;\n  blur?: boolean;\n  /** Play when scrolled into view (once), or immediately. */\n  trigger?: \"view\" | \"mount\";\n  as?: \"p\" | \"h1\" | \"h2\" | \"h3\" | \"span\";\n  className?: string;\n};\n\n/**\n * Words arrive one after another, like they're being said. Letters never split\n * a word across lines, and the full sentence is readable to assistive tech\n * from the first frame.\n */\nexport function TextReveal({\n  text,\n  by = \"word\",\n  stagger = 60,\n  blur = true,\n  trigger = \"view\",\n  as = \"p\",\n  className = \"\",\n}: TextRevealProps) {\n  const reduce = useReducedMotion();\n  const Tag = motion[as];\n  const words = text.split(\" \");\n  let unit = 0;\n\n  const hidden = { opacity: 0, y: \"0.35em\", filter: blur ? \"blur(6px)\" : \"blur(0px)\" };\n  const shown = { opacity: 1, y: \"0em\", filter: \"blur(0px)\" };\n  const play = trigger === \"view\" ? { whileInView: \"shown\", viewport: { once: true, amount: 0.6 } } : { animate: \"shown\" };\n\n  return (\n    <Tag aria-label={text} initial={reduce ? false : \"hidden\"} {...play} className={className}>\n      {words.map((word, w) => (\n        <span key={w} aria-hidden className=\"inline-block whitespace-nowrap\">\n          {(by === \"letter\" ? [...word] : [word]).map((piece, i) => {\n            const delay = (unit++ * stagger) / 1000;\n            return (\n              <motion.span\n                key={i}\n                className=\"inline-block\"\n                variants={{ hidden, shown: { ...shown, transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1], delay } } }}\n              >\n                {piece}\n              </motion.span>\n            );\n          })}\n          {w < words.length - 1 && \" \"}\n        </span>\n      ))}\n    </Tag>\n  );\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

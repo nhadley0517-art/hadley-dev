@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "text-shimmer",
+  "title": "Text Shimmer",
+  "description": "A light passes through the words while something works.",
+  "dependencies": [
+    "motion"
+  ],
+  "files": [
+    {
+      "path": "src/registry/hadley/text-shimmer.tsx",
+      "content": "\"use client\";\n\nimport { motion, useReducedMotion } from \"motion/react\";\n\ntype TextShimmerProps = {\n  children: string;\n  /** Seconds for one pass of light. */\n  duration?: number;\n  /** Width of the highlight, as a share of the text (0–1). */\n  spread?: number;\n  /** Base and highlight colors. */\n  base?: string;\n  highlight?: string;\n  /** Set false to stop — e.g. when the work it describes is done. */\n  active?: boolean;\n  className?: string;\n};\n\n/**\n * A light passes through the words while something is working —\n * the quiet way to say \"thinking\" without a spinner.\n */\nexport function TextShimmer({\n  children,\n  duration = 1.8,\n  spread = 0.18,\n  base = \"rgb(19 24 27 / 0.4)\",\n  highlight = \"#13181b\",\n  active = true,\n  className = \"\",\n}: TextShimmerProps) {\n  const reduce = useReducedMotion();\n  const half = (spread * 100) / 2;\n  const on = active && !reduce;\n\n  return (\n    <motion.span\n      role=\"status\"\n      className={`inline-block bg-clip-text text-transparent ${className}`}\n      style={{\n        backgroundImage: `linear-gradient(90deg, ${base} 0%, ${base} ${50 - half}%, ${highlight} 50%, ${base} ${50 + half}%, ${base} 100%)`,\n        backgroundSize: \"250% 100%\",\n        color: on ? \"transparent\" : highlight,\n      }}\n      initial={{ backgroundPosition: \"100% 0\" }}\n      animate={on ? { backgroundPosition: \"-50% 0\" } : { backgroundPosition: \"100% 0\" }}\n      transition={on ? { duration, repeat: Infinity, ease: \"linear\" } : { duration: 0.3 }}\n    >\n      {children}\n    </motion.span>\n  );\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

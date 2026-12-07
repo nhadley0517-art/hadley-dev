@@ -1,26 +1,106 @@
 @import "tailwindcss";
 
+/*
+  hadley.dev — style tokens (light only)
+
+  Hierarchy comes from gray value, not size or weight.
+  Ink is one color at different strengths, so everything sits on any surface.
+  --signal means exactly one thing: "this needs you."
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Surfaces */
+  --canvas: #ffffff;
+  --tile: #f4f4f5;
+  --surface: #ffffff;
+
+  /* Ink scale */
+  --ink: #13181b;
+  --ink-2: rgb(19 24 27 / 0.62);
+  --ink-3: rgb(19 24 27 / 0.4);
+  --ink-4: rgb(19 24 27 / 0.22);
+
+  /* Lines and fills */
+  --hairline: rgb(19 24 27 / 0.07);
+  --fill: rgb(19 24 27 / 0.04);
+  --fill-2: rgb(19 24 27 / 0.07);
+
+  /* Elevation is a 1px ring plus a 1px shadow. No soft blur. */
+  --ring: 0 0 0 1px rgb(19 24 27 / 0.08), 0 1px 2px rgb(19 24 27 / 0.05);
+  --ring-hover: 0 0 0 1px rgb(19 24 27 / 0.13), 0 1px 2px rgb(19 24 27 / 0.06);
+  --focus: 0 0 0 2px var(--canvas), 0 0 0 3.5px rgb(19 24 27 / 0.35);
+
+  /* The one color. Taken from the Loop palette on noahhadley.com. */
+  --signal: #e4572e;
+
+  /* Motion */
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-press: cubic-bezier(0.34, 1.45, 0.5, 1);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --dur-slow: 380ms;
+
+  --font-ui: var(--font-inter);
 }
 
+
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-canvas: var(--canvas);
+  --color-tile: var(--tile);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-hairline: var(--hairline);
+  --color-fill: var(--fill);
+  --color-fill-2: var(--fill-2);
+  --color-signal: var(--signal);
+  --shadow-ring: var(--ring);
+  --shadow-ring-hover: var(--ring-hover);
+  --shadow-focus: var(--focus);
+  --ease-ui: var(--ease-ui);
+  --ease-out: var(--ease-out);
+  --ease-press: var(--ease-press);
+  /* Legacy aliases used by the current docs pages until the site rebuild. */
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-muted: var(--ink-2);
+  --color-line: var(--hairline);
+  --font-sans: var(--font-ui);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--canvas);
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "cv11";
+  transition: background-color var(--dur-base) var(--ease-ui);
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--canvas);
+}
+
+:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }
