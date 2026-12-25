@@ -2,6 +2,8 @@
 
 Animated React components for Tailwind v4. Each one is copied into your project through the shadcn CLI, so the code is yours.
 
+**[Browse them](https://hadley-dev.vercel.app)**
+
 ## Install
 
 You need a React project with Tailwind v4 (a new Next.js app works as is).
