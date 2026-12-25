@@ -101,11 +101,11 @@ export function SegmentedDemo() {
 /* ---------- Signature patterns ---------- */
 
 const rows = [
-  ["01", "Agent Permission", "Judgment"],
-  ["02", "Hold to Confirm", "Judgment"],
-  ["03", "Copy Button", "Confirmations"],
-  ["04", "Status Dot", "Presence"],
-  ["05", "Undo Toast", "Signals"],
+  ["01", "Character Limit", "Precision"],
+  ["02", "Search Bar", "Precision"],
+  ["03", "Profile Card", "Presence"],
+  ["04", "Side Nav", "Navigation"],
+  ["05", "Segmented Control", "Precision"],
 ];
 
 /** Hover one row and the rest step back. Lifted from your project list. */

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { DemoProps } from "@/demos";
 import { CharacterLimit } from "@/registry/hadley/character-limit";
+import { tap, useAutoplay, wait } from "./_press";
 
 const FITS =
   "Small things done with care add up to something people can feel in their hands every single day.";
@@ -37,77 +38,48 @@ function backTo(text: string, limit: number) {
   return cut > 0 ? cut : Math.max(0, limit - 4);
 }
 
-/**
- * On a plinth it writes by itself: a line that fits and gets posted, then one that
- * runs past the limit (orange sand), backs up to a word boundary, and posts.
- * Click in and it's yours.
- */
+/** Writes a line that fits and posts it, then one that runs past the limit, backs up to a word and posts. */
 export default function Demo({ values: v }: DemoProps) {
   const limit = v.limit as number;
   const [text, setText] = useState("");
-  const [auto, setAuto] = useState(true);
-  const wrap = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!auto) return;
-    let live = true;
-    const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-    const type = async (line: string) => {
-      for (let i = 1; i <= line.length && live; i++) {
-        setText(line.slice(0, i));
-        const prev = line[i - 1];
-        // Uneven, human rhythm: short bursts, a beat after punctuation, the odd pause.
-        await sleep(40 + Math.random() * 80 + (/[.,]/.test(prev) ? 260 : 0) + (Math.random() < 0.07 ? 280 : 0));
-      }
-    };
-    const backspace = async (line: string, to: number) => {
-      for (let n = line.length - 1; n >= to && live; n--) {
-        setText(line.slice(0, n));
-        await sleep(55);
-      }
-    };
-    const post = () => wrap.current?.querySelector<HTMLButtonElement>("[data-post]")?.click();
+  useAutoplay(
+    async (alive) => {
+      const type = async (line: string) => {
+        for (let i = 1; i <= line.length && alive(); i++) {
+          setText(line.slice(0, i));
+          // Uneven, like hands: short bursts, a beat after punctuation, the odd pause.
+          await wait(40 + Math.random() * 80 + (/[.,]/.test(line[i - 1]) ? 260 : 0) + (Math.random() < 0.07 ? 280 : 0));
+        }
+      };
+      const post = async () => {
+        if (alive()) await tap(root.current?.querySelector("button"));
+        await wait(2300);
+      };
 
-    (async () => {
-      await sleep(600);
-      while (live) {
-        await type(fitting(limit));
-        await sleep(1000);
-        if (!live) break;
-        post();
-        await sleep(2300);
+      await wait(600);
+      await type(fitting(limit));
+      await wait(1000);
+      await post();
 
-        const long = overflowing(limit);
-        await type(long);
-        await sleep(1400);
-        await backspace(long, backTo(long, limit));
-        await sleep(800);
-        if (!live) break;
-        post();
-        await sleep(2400);
+      const long = overflowing(limit);
+      await type(long);
+      await wait(1400);
+      for (let n = long.length - 1; n >= backTo(long, limit) && alive(); n--) {
+        setText(long.slice(0, n));
+        await wait(55);
       }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [auto, limit]);
+      await wait(800);
+      await post();
+    },
+    [limit],
+  );
 
   return (
-    <div ref={wrap}>
-      <CharacterLimit
-        value={text}
-        onValueChange={setText}
-        onFocus={() => {
-          if (!auto) return;
-          setAuto(false);
-          setText("");
-        }}
-        onAction={() => setText("")}
-        limit={limit}
-        grain={v.grain as number}
-        cloud={v.cloud as boolean}
-        tone={v.tone as "light" | "dark"}
-      />
+    // Tall enough for the card once a long post has wrapped, so it only ever grows downward.
+    <div ref={root} className="h-[256px] w-[460px] pt-3">
+      <CharacterLimit value={text} onValueChange={setText} limit={limit} grain={v.grain as number} cloud={v.cloud as boolean} />
     </div>
   );
 }

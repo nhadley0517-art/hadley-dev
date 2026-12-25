@@ -1,755 +1,620 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "hadley",
-  "homepage": "https://hadley.dev",
+  "homepage": "https://hadley-dev.vercel.app",
   "items": [
     {
-      "name": "agent-permission",
-      "type": "registry:ui",
-      "title": "Agent Permission",
-      "description": "An agent asks before doing something you can't take back.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/agent-permission.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "hold-to-confirm",
-      "type": "registry:ui",
-      "title": "Hold to Confirm",
-      "description": "Friction you can feel. Let go early and it tells you why.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/hold-to-confirm.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "copy-button",
-      "type": "registry:ui",
-      "title": "Copy Button",
-      "description": "Only the part of the word that changes moves.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/copy-button.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "status-dot",
-      "type": "registry:ui",
-      "title": "Status Dot",
-      "description": "One shape that fills as work moves forward.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/status-dot.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "undo-toast",
-      "type": "registry:ui",
-      "title": "Undo Toast",
-      "description": "The way back, with a timer that waits while you decide.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/undo-toast.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "toggle",
-      "type": "registry:ui",
-      "title": "Toggle",
-      "description": "The thumb stretches under your finger, then settles.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/toggle.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "segmented-control",
-      "type": "registry:ui",
-      "title": "Segmented Control",
-      "description": "One surface that travels, instead of three that blink.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/segmented-control.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "loading-button",
-      "type": "registry:ui",
-      "title": "Loading Button",
-      "description": "Save, saving, saved — in one button that never jumps.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/loading-button.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "character-limit",
-      "type": "registry:ui",
+      "type": "registry:component",
       "title": "Character Limit",
       "description": "Every letter pours a little sand under itself. Past the limit, it turns orange.",
       "dependencies": [
         "motion"
       ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/registry/hadley/character-limit.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "number-ticker",
-      "type": "registry:ui",
-      "title": "Number Ticker",
-      "description": "Digits roll in the direction the number moved.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
+          "type": "registry:component",
+          "target": "components/hadley/character-limit.tsx"
+        },
         {
-          "path": "src/registry/hadley/number-ticker.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "accordion",
-      "type": "registry:ui",
-      "title": "Accordion",
-      "description": "Questions that open like drawers, not doors.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/accordion.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "banner",
-      "type": "registry:ui",
-      "title": "Banner",
-      "description": "An announcement that leaves without shoving the page.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/banner.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "stat-card",
-      "type": "registry:ui",
-      "title": "Stat Card",
-      "description": "A number, its direction, and the shape of how it got there.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/stat-card.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "avatar-stack",
-      "type": "registry:ui",
-      "title": "Avatar Stack",
-      "description": "Faces that lean apart when you look closer.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/avatar-stack.tsx",
-          "type": "registry:ui"
+          "path": "src/registry/hadley/sand.ts",
+          "type": "registry:component",
+          "target": "components/hadley/sand.ts"
         }
       ]
     },
     {
       "name": "search-bar",
-      "type": "registry:ui",
+      "type": "registry:component",
       "title": "Search Bar",
-      "description": "Opens where you are, answers as you type.",
+      "description": "One surface that grows into its results. For a page where searching is the main thing you do.",
       "dependencies": [
         "motion"
       ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/registry/hadley/search-bar.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "navbar",
-      "type": "registry:ui",
-      "title": "Navbar",
-      "description": "One pill: it rests on your page and follows your pointer.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/navbar.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "side-nav",
-      "type": "registry:ui",
-      "title": "Side Nav",
-      "description": "Collapses to icons without anything losing its place.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/side-nav.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "tab-bar",
-      "type": "registry:ui",
-      "title": "Tab Bar",
-      "description": "A soft pill travels to the tab you chose, and its icon fills in.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/tab-bar.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "project-card",
-      "type": "registry:ui",
-      "title": "Project Card",
-      "description": "The image leans in; the details come to you.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/project-card.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "image-frame",
-      "type": "registry:ui",
-      "title": "Image Frame",
-      "description": "Loads soft, lands sharp, opens full.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/image-frame.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "text-reveal",
-      "type": "registry:ui",
-      "title": "Text Reveal",
-      "description": "Words arrive one after another, like they're being said.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/text-reveal.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "split-section",
-      "type": "registry:ui",
-      "title": "Split Section",
-      "description": "Half words, half picture. Pick a line and the picture follows.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/split-section.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "hero",
-      "type": "registry:ui",
-      "title": "Hero",
-      "description": "Arrives in order, then the last word keeps changing its mind.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/hero.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "footer",
-      "type": "registry:ui",
-      "title": "Footer",
-      "description": "The end of the page, treated like it matters.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/footer.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "bento-grid",
-      "type": "registry:ui",
-      "title": "Bento Grid",
-      "description": "Point at one cell and the rest step back.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/bento-grid.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "testimonials",
-      "type": "registry:ui",
-      "title": "Testimonials",
-      "description": "One voice at a time, arriving word by word.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/testimonials.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "card-stack",
-      "type": "registry:ui",
-      "title": "Card Stack",
-      "description": "A small deck. Throw the top card and the next comes forward.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/card-stack.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "text-scramble",
-      "type": "registry:ui",
-      "title": "Text Scramble",
-      "description": "Characters find their frequency, left to right.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/text-scramble.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "word-rotator",
-      "type": "registry:ui",
-      "title": "Word Rotator",
-      "description": "One word keeps changing; the sentence slides to fit.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/word-rotator.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "text-shimmer",
-      "type": "registry:ui",
-      "title": "Text Shimmer",
-      "description": "A light passes through the words while something works.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/text-shimmer.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "typewriter",
-      "type": "registry:ui",
-      "title": "Typewriter",
-      "description": "Types like a person, not a metronome.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/typewriter.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "roll-link",
-      "type": "registry:ui",
-      "title": "Roll Link",
-      "description": "Each letter rolls over to reveal itself again.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/roll-link.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "proximity-weight",
-      "type": "registry:ui",
-      "title": "Proximity Weight",
-      "description": "Letters grow heavier as your pointer gets close.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/proximity-weight.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "marker-highlight",
-      "type": "registry:ui",
-      "title": "Marker Highlight",
-      "description": "A highlighter pass behind the words that matter.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/marker-highlight.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "type-to-confirm",
-      "type": "registry:ui",
-      "title": "Type to Confirm",
-      "description": "Type the name to prove you mean it.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/type-to-confirm.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "swipe-to-confirm",
-      "type": "registry:ui",
-      "title": "Swipe to Confirm",
-      "description": "Deliberate in a way a tap can't be.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/swipe-to-confirm.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "automate-prompt",
-      "type": "registry:ui",
-      "title": "Automate Prompt",
-      "description": "After enough approvals, the agent offers to stop asking.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/automate-prompt.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "button",
-      "type": "registry:ui",
-      "title": "Button",
-      "description": "The plain button, done properly.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/button.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "like-button",
-      "type": "registry:ui",
-      "title": "Like Button",
-      "description": "A pop, a ring, a small burst — then the count rolls.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/like-button.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
-      "name": "feedback-prompt",
-      "type": "registry:ui",
-      "title": "Feedback Prompt",
-      "description": "Asks once, thanks once.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "src/registry/hadley/feedback-prompt.tsx",
-          "type": "registry:ui"
+          "type": "registry:component",
+          "target": "components/hadley/search-bar.tsx"
         }
       ]
     },
     {
       "name": "profile-card",
-      "type": "registry:ui",
+      "type": "registry:component",
       "title": "Profile Card",
-      "description": "Who someone is, at a glance — and a follow that can't misfire.",
+      "description": "Drag its edge from a phone card out to a desktop header.",
       "dependencies": [
         "motion"
       ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/registry/hadley/profile-card.tsx",
-          "type": "registry:ui"
+          "type": "registry:component",
+          "target": "components/hadley/profile-card.tsx"
+        },
+        {
+          "path": "src/registry/hadley/pixel-art.ts",
+          "type": "registry:component",
+          "target": "components/hadley/pixel-art.ts"
+        },
+        {
+          "path": "src/registry/hadley/use-clip.ts",
+          "type": "registry:component",
+          "target": "components/hadley/use-clip.ts"
         }
       ]
     },
     {
-      "name": "avatar-upload",
-      "type": "registry:ui",
-      "title": "Avatar Upload",
-      "description": "Drop a picture on the face; a ring tracks the upload.",
+      "name": "side-nav",
+      "type": "registry:component",
+      "title": "Side Nav",
+      "description": "Labels dither away as it folds, and icons never lose their place.",
       "dependencies": [
         "motion"
       ],
+      "registryDependencies": [],
       "files": [
         {
-          "path": "src/registry/hadley/avatar-upload.tsx",
-          "type": "registry:ui"
+          "path": "src/registry/hadley/side-nav.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/side-nav.tsx"
+        },
+        {
+          "path": "src/registry/hadley/dither-text.ts",
+          "type": "registry:component",
+          "target": "components/hadley/dither-text.ts"
+        },
+        {
+          "path": "src/registry/hadley/poured-tag.ts",
+          "type": "registry:component",
+          "target": "components/hadley/poured-tag.ts"
         }
       ]
     },
     {
-      "name": "typing-indicator",
-      "type": "registry:ui",
-      "title": "Typing Indicator",
-      "description": "The dots become the message, right where you were looking.",
+      "name": "segmented-control",
+      "type": "registry:component",
+      "title": "Segmented Control",
+      "description": "One surface that travels, instead of three that blink.",
       "dependencies": [
         "motion"
       ],
+      "registryDependencies": [],
       "files": [
         {
-          "path": "src/registry/hadley/typing-indicator.tsx",
-          "type": "registry:ui"
+          "path": "src/registry/hadley/segmented-control.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/segmented-control.tsx"
+        },
+        {
+          "path": "src/registry/hadley/use-clip.ts",
+          "type": "registry:component",
+          "target": "components/hadley/use-clip.ts"
         }
       ]
     },
     {
-      "name": "toast-stack",
-      "type": "registry:ui",
-      "title": "Toast Stack",
-      "description": "New ones land on top; hover to fan them out.",
-      "dependencies": [
-        "motion"
-      ],
+      "name": "hold-to-delete",
+      "type": "registry:component",
+      "title": "Hold to Delete",
+      "description": "Hold to delete, and the row fills up under your finger; let go and it drains back.",
+      "dependencies": [],
+      "registryDependencies": [],
       "files": [
         {
-          "path": "src/registry/hadley/toast-stack.tsx",
-          "type": "registry:ui"
+          "path": "src/registry/hadley/hold-to-delete.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/hold-to-delete.tsx"
         }
       ]
     },
     {
-      "name": "notification-bell",
-      "type": "registry:ui",
-      "title": "Notification Bell",
-      "description": "Rings once when something new arrives. Never on a loop.",
+      "name": "progress-bar",
+      "type": "registry:component",
+      "title": "Progress Bar",
+      "description": "A progress bar with its label inside, which changes color exactly where the fill passes.",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/progress-bar.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/progress-bar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "active-sessions",
+      "type": "registry:component",
+      "title": "Active Sessions",
+      "description": "Hold a device to sign it out, and the rows below close the gap.",
       "dependencies": [
         "motion"
       ],
+      "registryDependencies": [
+        "https://hadley-dev.vercel.app/r/hold-to-delete.json"
+      ],
       "files": [
         {
-          "path": "src/registry/hadley/notification-bell.tsx",
-          "type": "registry:ui"
+          "path": "src/registry/hadley/active-sessions.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/active-sessions.tsx"
+        }
+      ]
+    },
+    {
+      "name": "toggle",
+      "type": "registry:component",
+      "title": "Toggle Switch",
+      "description": "A switch that flips the moment you click it.",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/toggle.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/toggle.tsx"
+        }
+      ]
+    },
+    {
+      "name": "button",
+      "type": "registry:component",
+      "title": "Button",
+      "description": "A button that sinks like a key when you press it.",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/button.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "loading-button",
+      "type": "registry:component",
+      "title": "Loading Button",
+      "description": "A button that shows how its work is going, without ever changing size.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://hadley-dev.vercel.app/r/button.json"
+      ],
+      "files": [
+        {
+          "path": "src/registry/hadley/loading-button.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/loading-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "copy-button",
+      "type": "registry:component",
+      "title": "Copy Button",
+      "description": "Copies a value, and shows a check where the copy icon was.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://hadley-dev.vercel.app/r/button.json"
+      ],
+      "files": [
+        {
+          "path": "src/registry/hadley/copy-button.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/copy-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "email-field",
+      "type": "registry:component",
+      "title": "Email Field",
+      "description": "It waits until you're done to judge, and a wrong email gets one specific line, not a red box.",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/email-field.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/email-field.tsx"
+        }
+      ]
+    },
+    {
+      "name": "expanding-search",
+      "type": "registry:component",
+      "title": "Expanding Search",
+      "description": "A search icon that grows into a field. For a header with no room for a search bar.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/expanding-search.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/expanding-search.tsx"
+        }
+      ]
+    },
+    {
+      "name": "dropdown-menu",
+      "type": "registry:component",
+      "title": "Dropdown Menu",
+      "description": "A button with a menu that grows out of its corner.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://hadley-dev.vercel.app/r/button.json"
+      ],
+      "files": [
+        {
+          "path": "src/registry/hadley/dropdown-menu.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/dropdown-menu.tsx"
+        }
+      ]
+    },
+    {
+      "name": "modal",
+      "type": "registry:component",
+      "title": "Modal",
+      "description": "A dialog that grows out of the button that opened it, and goes back into it when it closes.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/modal.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/modal.tsx"
+        }
+      ]
+    },
+    {
+      "name": "accordion",
+      "type": "registry:component",
+      "title": "Accordion",
+      "description": "Questions that open in place, with the rows below gliding down to make room.",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/accordion.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/accordion.tsx"
+        }
+      ]
+    },
+    {
+      "name": "tree-view",
+      "type": "registry:component",
+      "title": "Tree View",
+      "description": "A file tree that traces the path to what you've selected down its guide lines.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/tree-view.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/tree-view.tsx"
+        }
+      ]
+    },
+    {
+      "name": "task-steps",
+      "type": "registry:component",
+      "title": "Task Steps",
+      "description": "Finishing a step pours ink along the line into the next one.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/task-steps.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/task-steps.tsx"
+        }
+      ]
+    },
+    {
+      "name": "banner",
+      "type": "registry:component",
+      "title": "Banner",
+      "description": "One notice at the top of the page. Dismiss it and the page moves up into its place.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/banner.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/banner.tsx"
+        }
+      ]
+    },
+    {
+      "name": "reorder-list",
+      "type": "registry:component",
+      "title": "Reorder List",
+      "description": "Drag a row and the others make room. The keyboard can do it too.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/reorder-list.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/reorder-list.tsx"
+        }
+      ]
+    },
+    {
+      "name": "split-button",
+      "type": "registry:component",
+      "title": "Split Button",
+      "description": "One button that does the usual thing, with the other ways to do it one click away.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://hadley-dev.vercel.app/r/button.json",
+        "https://hadley-dev.vercel.app/r/dropdown-menu.json"
+      ],
+      "files": [
+        {
+          "path": "src/registry/hadley/split-button.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/split-button.tsx"
         }
       ]
     },
     {
       "name": "tooltip",
-      "type": "registry:ui",
+      "type": "registry:component",
       "title": "Tooltip",
-      "description": "Waits before the first one. Neighbours open instantly.",
-      "dependencies": [
-        "motion"
-      ],
+      "description": "A label that waits before it first shows, then opens at once for the next thing you point at.",
+      "dependencies": [],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/registry/hadley/tooltip.tsx",
-          "type": "registry:ui"
+          "type": "registry:component",
+          "target": "components/hadley/tooltip.tsx"
         }
       ]
     },
     {
-      "name": "bar-chart",
-      "type": "registry:ui",
-      "title": "Bar Chart",
-      "description": "Hover a column; the others step back and the headline answers.",
+      "name": "command-palette",
+      "type": "registry:component",
+      "title": "Command Palette",
+      "description": "⌘K, a few letters, Enter. It runs commands from anywhere in your app.",
       "dependencies": [
         "motion"
       ],
+      "registryDependencies": [],
       "files": [
         {
-          "path": "src/registry/hadley/bar-chart.tsx",
-          "type": "registry:ui"
+          "path": "src/registry/hadley/command-palette.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/command-palette.tsx"
         }
       ]
     },
     {
-      "name": "usage-meter",
-      "type": "registry:ui",
-      "title": "Usage Meter",
-      "description": "Where the space went, in one bar.",
+      "name": "bottom-sheet",
+      "type": "registry:component",
+      "title": "Bottom Sheet",
+      "description": "A sheet that rises from the bottom edge. It follows your finger, and a flick down puts it away.",
       "dependencies": [
         "motion"
       ],
+      "registryDependencies": [],
       "files": [
         {
-          "path": "src/registry/hadley/usage-meter.tsx",
-          "type": "registry:ui"
+          "path": "src/registry/hadley/bottom-sheet.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/bottom-sheet.tsx"
         }
       ]
     },
     {
-      "name": "goal-ring",
-      "type": "registry:ui",
-      "title": "Goal Ring",
-      "description": "Closing the circle — and a second lap if you go past it.",
+      "name": "tabs",
+      "type": "registry:component",
+      "title": "Tabs",
+      "description": "An underline that slides to the tab you pick, and content that comes in from the side it's on.",
       "dependencies": [
         "motion"
       ],
+      "registryDependencies": [],
       "files": [
         {
-          "path": "src/registry/hadley/goal-ring.tsx",
-          "type": "registry:ui"
+          "path": "src/registry/hadley/tabs.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/tabs.tsx"
         }
       ]
     },
     {
       "name": "breadcrumbs",
-      "type": "registry:ui",
+      "type": "registry:component",
       "title": "Breadcrumbs",
-      "description": "Long paths fold their middle; click to unfold it in place.",
+      "description": "A trail that folds its middle into \\",
       "dependencies": [
         "motion"
       ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "src/registry/hadley/breadcrumbs.tsx",
-          "type": "registry:ui"
+          "type": "registry:component",
+          "target": "components/hadley/breadcrumbs.tsx"
+        }
+      ]
+    },
+    {
+      "name": "toast",
+      "type": "registry:component",
+      "title": "Toast",
+      "description": "Toasts stack up in the corner. Point at them and they fan out and stop counting down.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/toast.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/toast.tsx"
+        }
+      ]
+    },
+    {
+      "name": "count-badge",
+      "type": "registry:component",
+      "title": "Count Badge",
+      "description": "A count whose digits roll to the new number, and only the ones that changed.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/count-badge.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/count-badge.tsx"
+        }
+      ]
+    },
+    {
+      "name": "selectable-list",
+      "type": "registry:component",
+      "title": "Selectable List",
+      "description": "Pick rows and the header fills in with what you can do with them.",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/selectable-list.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/selectable-list.tsx"
+        }
+      ]
+    },
+    {
+      "name": "swipe-row",
+      "type": "registry:component",
+      "title": "Swipe Row",
+      "description": "Swipe a row left to archive it or right to mark it read, with an Undo left in its place.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/swipe-row.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/swipe-row.tsx"
+        }
+      ]
+    },
+    {
+      "name": "skeleton-list",
+      "type": "registry:component",
+      "title": "Skeleton List",
+      "description": "Placeholder rows shaped like the real ones, so nothing moves when the content lands.",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/skeleton-list.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/skeleton-list.tsx"
+        }
+      ]
+    },
+    {
+      "name": "choice-cards",
+      "type": "registry:component",
+      "title": "Choice Cards",
+      "description": "Radio buttons as cards, where one white plate slides over to the one you choose.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/choice-cards.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/choice-cards.tsx"
+        },
+        {
+          "path": "src/registry/hadley/use-clip.ts",
+          "type": "registry:component",
+          "target": "components/hadley/use-clip.ts"
+        }
+      ]
+    },
+    {
+      "name": "metric-card",
+      "type": "registry:component",
+      "title": "Metric Card",
+      "description": "One number, where it's been, and whether that's good.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/metric-card.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/metric-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "upload-dropzone",
+      "type": "registry:component",
+      "title": "Upload Dropzone",
+      "description": "Drop files or click to choose, then watch each one fill its row as it uploads.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "src/registry/hadley/upload-dropzone.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/upload-dropzone.tsx"
         }
       ]
     }

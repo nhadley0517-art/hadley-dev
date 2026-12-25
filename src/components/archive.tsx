@@ -4,10 +4,10 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { defaultsOf, demos, type Values } from "@/demos";
-import { catalogueNo, components, rooms, type Entry, type Room } from "@/lib/components";
+import { catalogueNo, components, rooms, type Entry, type Room, type SourceFile } from "@/lib/components";
 import { searchFor, valuesFromSearch } from "@/lib/params";
 import { Detail } from "./detail";
-import { Fit } from "./fit";
+import { Preview } from "./preview";
 
 const out = { duration: 0.42, ease: [0.16, 1, 0.3, 1] } as const;
 const ui = { duration: 0.2, ease: [0.2, 0, 0, 1] } as const;
@@ -15,13 +15,10 @@ const ui = { duration: 0.2, ease: [0.2, 0, 0, 1] } as const;
 type Open = { slug: string; values: Values };
 type View = "gallery" | "index";
 
-/** Clicks on the piece itself shouldn't open it. */
-const isInteractive = (el: EventTarget) =>
-  !!(el as HTMLElement).closest?.("button, input, textarea, a, [role=switch], [role=slider], [role=tab]");
 
-const roomId = (r: Room) => `room-${r.toLowerCase()}`;
+const roomId = (r: Room) => `room-${r.toLowerCase().replace(/[^a-z]+/g, "-")}`;
 
-export function Archive({ sources }: { sources: Record<string, string> }) {
+export function Archive({ sources }: { sources: Record<string, SourceFile[]> }) {
   const [view, setView] = useState<View>("gallery");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<Open | null>(null);
@@ -29,7 +26,9 @@ export function Archive({ sources }: { sources: Record<string, string> }) {
 
   /* ---------- URL: ?c= opens a piece, with its tuned values ---------- */
 
+  const leaving = useRef(false);
   const readUrl = useCallback(() => {
+    leaving.current = false;
     const slug = new URLSearchParams(window.location.search).get("c");
     if (!slug || !demos[slug]) return setOpen(null);
     setOpen({ slug, values: valuesFromSearch(demos[slug].controls, window.location.search) });
@@ -42,15 +41,24 @@ export function Archive({ sources }: { sources: Record<string, string> }) {
     return () => window.removeEventListener("popstate", readUrl);
   }, [readUrl]);
 
-  const show = useCallback((next: Open | null, push = true) => {
+  const show = useCallback((next: Open, push = true) => {
     setOpen(next);
-    const url = next ? searchFor(next.slug, demos[next.slug].controls, next.values) : window.location.pathname;
-    if (push) window.history.pushState(null, "", url);
-    else window.history.replaceState(null, "", url);
+    const url = searchFor(next.slug, demos[next.slug].controls, next.values);
+    // `piece` marks an entry we added, so closing can step back over it.
+    if (push) window.history.pushState({ piece: true }, "", url);
+    else window.history.replaceState({ piece: window.history.state?.piece }, "", url);
   }, []);
 
   const openPiece = useCallback((slug: string) => show({ slug, values: defaultsOf(demos[slug].controls) }), [show]);
-  const close = useCallback(() => show(null), [show]);
+  // Closing is the same as pressing Back, so Back never reopens what you just closed.
+  const close = useCallback(() => {
+    setOpen(null);
+    if (!new URLSearchParams(window.location.search).has("c") || leaving.current) return;
+    if (window.history.state?.piece) {
+      leaving.current = true;
+      window.history.back();
+    } else window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   const step = useCallback(
     (dir: 1 | -1) => {
       if (!open) return;
@@ -117,12 +125,12 @@ export function Archive({ sources }: { sources: Record<string, string> }) {
           hadley.dev
         </Link>
         <span className="font-mono text-[11px] text-ink-3">
-          {components.length} works · {rooms.length} rooms
+          {components.length} components · {rooms.filter((r) => components.some((c) => c.room === r.name)).length} groups
         </span>
       </header>
 
       <div className="mx-auto w-full max-w-[1320px] px-6 sm:px-10">
-        <section className="pb-16 pt-24 sm:pt-28">
+        <section className="pb-10 pt-16 sm:pb-16 sm:pt-28">
           {/* Two lines, each a whole sentence — no widows at any width that fits them. */}
           <p className="text-[26px] leading-[34px] tracking-[-0.022em] [text-wrap:balance]">
             <span className="text-ink">A small collection of interactions, decided carefully.</span>
@@ -131,7 +139,7 @@ export function Archive({ sources }: { sources: Record<string, string> }) {
           </p>
         </section>
 
-        <div className="grid grid-cols-1 gap-10 pb-40 lg:grid-cols-[184px_minmax(0,1fr)] lg:gap-14">
+        <div className="grid grid-cols-1 pb-24 lg:grid-cols-[184px_minmax(0,1fr)] lg:gap-14 lg:pb-40">
           <Rail
             view={view}
             onView={setView}
@@ -149,10 +157,10 @@ export function Archive({ sources }: { sources: Record<string, string> }) {
                 {view === "gallery" ? (
                   groups.map((g) => (
                     <RoomSection key={g.name} name={g.name} note={g.note} index={g.index} count={g.items.length}>
-                      <div className="grid gap-x-5 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
+                      <div className="grid gap-x-5 gap-y-9 sm:grid-cols-2 sm:gap-y-12 xl:grid-cols-3">
                         {g.items.map((c) => (
                           <article key={c.slug}>
-                            <Plinth entry={c} onOpen={() => openPiece(c.slug)} />
+                            <Plinth entry={c} paused={!!open} onOpen={() => openPiece(c.slug)} />
                             <Placard entry={c} onOpen={() => openPiece(c.slug)} />
                           </article>
                         ))}
@@ -160,7 +168,7 @@ export function Archive({ sources }: { sources: Record<string, string> }) {
                     </RoomSection>
                   ))
                 ) : (
-                  <Catalogue groups={groups} onOpen={openPiece} />
+                  <Catalogue groups={groups} paused={!!open} onOpen={openPiece} />
                 )}
               </motion.div>
             </AnimatePresence>
@@ -179,7 +187,7 @@ export function Archive({ sources }: { sources: Record<string, string> }) {
             key="detail"
             slug={open.slug}
             values={open.values}
-            source={sources[open.slug] ?? ""}
+            files={sources[open.slug] ?? []}
             onValues={(values) => show({ slug: open.slug, values }, false)}
             onClose={close}
             onStep={step}
@@ -212,12 +220,20 @@ function Rail({
   onJump: (r: Room) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const row = useRef<HTMLElement>(null);
+
+  // Slides the row of groups so the one you're in is in view.
+  useEffect(() => {
+    const on = row.current?.querySelector<HTMLElement>("[aria-current]");
+    if (on) row.current!.scrollTo({ left: on.offsetLeft - 24, behavior: "smooth" });
+  }, [current]);
 
   // "/" jumps to search, like most catalogues.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement)?.closest("input, textarea");
-      if (e.key === "/" && !typing) {
+      // An open piece may use "/" itself.
+      if (e.key === "/" && !typing && !document.querySelector("[aria-modal]")) {
         e.preventDefault();
         input.current?.focus();
       }
@@ -227,7 +243,8 @@ function Rail({
   }, []);
 
   return (
-    <aside className="min-w-0 lg:sticky lg:top-8 lg:self-start">
+    // Below lg this box steps aside, so the row of groups can stay on screen for the whole page.
+    <aside className="contents lg:sticky lg:top-8 lg:block lg:min-w-0 lg:self-start">
       <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
         <ViewSwitch view={view} onChange={onView} />
         <label className="flex h-9 items-center gap-2 rounded-full bg-fill pl-3.5 pr-2 text-ink-3 transition-colors focus-within:bg-fill-2 sm:w-60 lg:w-full">
@@ -247,16 +264,16 @@ function Rail({
             }}
             placeholder="Search"
             aria-label="Search the collection"
-            className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3"
+            className="min-w-0 flex-1 bg-transparent text-[13px] text-ink pointer-coarse:text-[16px] outline-none placeholder:text-ink-3"
           />
-          <kbd className="grid h-5 min-w-5 place-items-center rounded-full bg-surface px-1.5 font-mono text-[10.5px] text-ink-3">
+          <kbd className="hidden h-5 lg:grid min-w-5 place-items-center rounded-full bg-surface px-1.5 font-mono text-[10.5px] text-ink-3">
             /
           </kbd>
         </label>
       </div>
 
-      <nav aria-label="Rooms" className="mt-8 hidden lg:block">
-        <p className="mb-3 font-mono text-[11px] text-ink-4">Rooms</p>
+      <nav aria-label="Groups" className="mt-8 hidden lg:block">
+        <p className="mb-3 font-mono text-[11px] text-ink-4">Groups</p>
         <ul className="flex flex-col">
           {groups.map((g) => {
             const on = g.name === current;
@@ -286,16 +303,19 @@ function Rail({
         </ul>
       </nav>
 
-      {/* Below lg, rooms become a scrollable row of jumps. */}
-      <nav aria-label="Rooms" className="-mx-6 mt-5 flex gap-1 overflow-x-auto px-6 [scrollbar-width:none] lg:hidden">
+      {/* Below lg, the groups are a row that stays at the top and keeps up with where you are. */}
+      <nav
+        ref={row}
+        aria-label="Groups"
+        className="sticky top-0 z-20 -mx-6 mb-6 mt-3 flex gap-5 overflow-x-auto bg-canvas px-6 [scrollbar-width:none] sm:-mx-10 sm:px-10 lg:hidden"
+      >
         {groups.map((g) => (
           <button
             key={g.name}
             type="button"
             onClick={() => onJump(g.name)}
-            className={`h-8 shrink-0 rounded-full px-3 transition-colors ${
-              g.name === current ? "bg-ink text-canvas" : "bg-fill text-ink-2"
-            }`}
+            aria-current={g.name === current ? "location" : undefined}
+            className={`h-12 shrink-0 text-[14px] transition-colors duration-200 ease-ui ${g.name === current ? "text-ink" : "text-ink-3"}`}
           >
             {g.name}
           </button>
@@ -352,13 +372,13 @@ function RoomSection({
   children: React.ReactNode;
 }) {
   return (
-    <section id={roomId(name)} data-room={name} className="scroll-mt-8 pb-20">
+    <section id={roomId(name)} data-room={name} className="scroll-mt-16 pb-14 lg:scroll-mt-8 lg:pb-20">
       <header className="mb-7 flex items-baseline gap-4">
         <span className="font-mono text-[11px] tabular-nums text-ink-4">{String(index).padStart(2, "0")}</span>
         <h2 className="text-[15px] tracking-[-0.01em] text-ink">{name}</h2>
         <p className="hidden text-ink-3 sm:block">{note}</p>
         <span className="ml-auto whitespace-nowrap font-mono text-[11px] tabular-nums text-ink-4">
-          {count} {count === 1 ? "work" : "works"}
+          {count} {count === 1 ? "component" : "components"}
         </span>
       </header>
       {children}
@@ -368,59 +388,16 @@ function RoomSection({
 
 /* ---------- Gallery ---------- */
 
-function Replay({ onClick, className = "" }: { onClick: () => void; className?: string }) {
-  const [spins, setSpins] = useState(0);
-  return (
-    <button
-      type="button"
-      aria-label="Replay"
-      onClick={() => {
-        setSpins((s) => s + 1);
-        onClick();
-      }}
-      className={`grid size-8 place-items-center rounded-full bg-white text-ink-2 transition-[color,opacity,transform] duration-200 ease-ui hover:text-ink active:scale-90 focus-visible:opacity-100 focus-visible:shadow-focus ${className}`}
-    >
-      <motion.svg
-        viewBox="0 0 16 16"
-        className="size-3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        animate={{ rotate: spins * -360 }}
-        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <path d="M2.75 8a5.25 5.25 0 1 0 1.54-3.71" />
-        <path d="M2.5 2.5v2.25h2.25" />
-      </motion.svg>
-    </button>
-  );
-}
-
-function Plinth({ entry, onOpen }: { entry: Entry; onOpen: () => void }) {
+function Plinth({ entry, paused, onOpen }: { entry: Entry; paused: boolean; onOpen: () => void }) {
   const def = demos[entry.slug];
   const [values] = useState(() => defaultsOf(def.controls));
-  const [run, setRun] = useState(0);
-  const Demo = def.Component;
 
   return (
     <div
-      onClick={(e) => !isInteractive(e.target) && onOpen()}
-      className="group relative aspect-[5/4] cursor-zoom-in overflow-hidden rounded-[24px] bg-tile transition-colors duration-300 ease-ui hover:bg-[#efeff0]"
+      onClick={onOpen}
+      className="group relative aspect-[5/4] overflow-hidden rounded-[24px] bg-tile transition-[background-color,transform] duration-200 ease-ui hover:bg-[#efeff0] active:scale-[0.985]"
     >
-      <Fit>
-        <Demo key={run} values={values} />
-      </Fit>
-      <span className="pointer-events-none absolute right-3.5 top-3.5 grid size-8 place-items-center rounded-full bg-white text-ink-2 opacity-0 transition-opacity duration-200 ease-ui group-hover:opacity-100">
-        <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
-          <path d="M5.5 10.5l5-5M6 5.5h4.5V10" />
-        </svg>
-      </span>
-      <Replay
-        onClick={() => setRun((r) => r + 1)}
-        className="absolute bottom-3.5 right-3.5 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
-      />
+      <Preview slug={entry.slug} values={values} paused={paused} />
     </div>
   );
 }
@@ -444,42 +421,35 @@ function Placard({ entry, onOpen }: { entry: Entry; onOpen: () => void }) {
 
 /* ---------- Index ---------- */
 
-/**
- * A catalogue list. Hover only highlights; clicking selects, and the preview
- * stays on your selection so you can play with it. Double-click or Open to enter.
- */
-function Catalogue({ groups, onOpen }: { groups: Group[]; onOpen: (slug: string) => void }) {
+/** A catalogue list. Point at a row to see the piece beside it; click to open it. */
+function Catalogue({ groups, paused, onOpen }: { groups: Group[]; paused: boolean; onOpen: (slug: string) => void }) {
   const first = groups[0]?.items[0]?.slug;
   const [picked, setPicked] = useState<string | undefined>(first);
-  const [hover, setHover] = useState<string | null>(null);
   const visible = groups.some((g) => g.items.some((c) => c.slug === picked));
   const selected = visible ? picked : first;
   const entry = components.find((c) => c.slug === selected);
 
   return (
     <div className="grid gap-10 xl:grid-cols-[1fr_400px]">
-      <div onPointerLeave={() => setHover(null)}>
+      <div>
         {groups.map((g) => (
           <RoomSection key={g.name} name={g.name} note={g.note} index={g.index} count={g.items.length}>
             <ul className="-mt-3">
               {g.items.map((c) => {
                 const on = c.slug === selected;
-                const dim = hover !== null && hover !== c.slug && !on;
                 return (
                   <li key={c.slug}>
                     <button
                       type="button"
-                      onClick={() => setPicked(c.slug)}
-                      onDoubleClick={() => onOpen(c.slug)}
-                      onPointerEnter={() => setHover(c.slug)}
-                      aria-pressed={on}
-                      className="relative grid w-full grid-cols-[48px_minmax(0,1fr)] items-baseline gap-4 rounded-[12px] px-3 py-3 text-left sm:grid-cols-[48px_minmax(0,0.8fr)_minmax(0,1.2fr)] transition-opacity duration-300 ease-ui focus-visible:shadow-focus"
-                      style={{ opacity: dim ? 0.4 : 1 }}
+                      onClick={() => onOpen(c.slug)}
+                      onPointerEnter={() => setPicked(c.slug)}
+                      onFocus={() => setPicked(c.slug)}
+                      className="relative grid w-full grid-cols-[48px_minmax(0,1fr)] items-baseline gap-4 rounded-[12px] px-3 py-3 text-left active:bg-fill xl:active:bg-transparent sm:grid-cols-[48px_minmax(0,0.8fr)_minmax(0,1.2fr)] focus-visible:shadow-focus"
                     >
                       {on && (
                         <motion.span
                           layoutId="catalogue-selected"
-                          className="absolute inset-0 rounded-[12px] bg-fill"
+                          className="absolute inset-0 hidden rounded-[12px] bg-fill xl:block"
                           transition={{ type: "spring", visualDuration: 0.3, bounce: 0.1 }}
                         />
                       )}
@@ -497,26 +467,24 @@ function Catalogue({ groups, onOpen }: { groups: Group[]; onOpen: (slug: string)
 
       <div className="hidden xl:block">
         <div className="sticky top-8">
-          {entry && <IndexPreview key={entry.slug} entry={entry} onOpen={() => onOpen(entry.slug)} />}
+          {entry && <IndexPreview key={entry.slug} entry={entry} paused={paused} onOpen={() => onOpen(entry.slug)} />}
         </div>
       </div>
     </div>
   );
 }
 
-function IndexPreview({ entry, onOpen }: { entry: Entry; onOpen: () => void }) {
+function IndexPreview({ entry, paused, onOpen }: { entry: Entry; paused: boolean; onOpen: () => void }) {
   const def = demos[entry.slug];
-  const Demo = def.Component;
-  const [run, setRun] = useState(0);
   const [values] = useState(() => defaultsOf(def.controls));
 
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={out}>
-      <div className="relative aspect-[5/4] overflow-hidden rounded-[24px] bg-tile">
-        <Fit>
-          <Demo key={run} values={values} />
-        </Fit>
-        <Replay onClick={() => setRun((r) => r + 1)} className="absolute bottom-3.5 right-3.5" />
+      <div
+        onClick={onOpen}
+        className="relative aspect-[5/4] overflow-hidden rounded-[24px] bg-tile"
+      >
+        <Preview slug={entry.slug} values={values} paused={paused} />
       </div>
       <div className="mt-4 flex items-start justify-between gap-4 px-1">
         <div>

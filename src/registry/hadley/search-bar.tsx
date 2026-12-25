@@ -1,34 +1,14 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 const out = { duration: 0.36, ease: [0.16, 1, 0.3, 1] } as const;
 const ui = { duration: 0.16, ease: [0.2, 0, 0, 1] } as const;
 const ROW = 40;
 
-const tones = {
-  light: {
-    box: "bg-white text-[#13181b]",
-    muted: "text-[#13181b]/40",
-    faint: "text-[#13181b]/30",
-    active: "bg-[#13181b]/[0.05]",
-    kbd: "bg-[#13181b]/[0.06] text-[#13181b]/50",
-    placeholder: "placeholder:text-[#13181b]/35",
-    rule: "bg-[#13181b]/[0.06]",
-    stroke: "shadow-[0_0_0_1px_rgb(19_24_27/0.1)]",
-  },
-  dark: {
-    box: "bg-[#13181b] text-white",
-    muted: "text-white/45",
-    faint: "text-white/30",
-    active: "bg-white/[0.08]",
-    kbd: "bg-white/[0.1] text-white/55",
-    placeholder: "placeholder:text-white/35",
-    rule: "bg-white/[0.08]",
-    stroke: "shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]",
-  },
-};
+const muted = "text-[#13181b]/40 dark:text-white/45";
+const faint = "text-[#13181b]/40 dark:text-white/40";
 
 type Item = { label: string; hint?: string };
 
@@ -41,11 +21,9 @@ type SearchBarProps = {
   /** Controlled query. */
   value?: string;
   onValueChange?: (value: string) => void;
-  /** Keep the results open without focus. */
-  open?: boolean;
   /** Results that stop matching break into pixels of this size. 0 turns it off. */
   grain?: number;
-  tone?: "light" | "dark";
+  /** A hairline around the edge. */
   stroke?: boolean;
   className?: string;
 };
@@ -54,7 +32,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** How long a row takes to dither out, or back in. */
 const DITHER = 300;
 
-type Bit = { ox: number; oy: number; a: number; rgb: string; /** When in the sweep this pixel switches */ th: number };
+type Bit = { ox: number; oy: number; color: string; /** How much of the pixel the letter covers */ a: number; /** When in the sweep it switches */ th: number };
 type Ghost = { bits: Bit[]; mode: "out" | "in"; t0: number; x: number; y: number };
 
 /**
@@ -70,14 +48,12 @@ export function SearchBar({
   limit = 5,
   value,
   onValueChange,
-  open: openProp,
-  grain = 2,
-  tone = "light",
+  grain: grainProp = 2,
   stroke = false,
   className = "",
 }: SearchBarProps) {
-  const t = tones[tone];
   const id = useId();
+  const grain = useReducedMotion() ? 0 : grainProp;
   const input = useRef<HTMLInputElement>(null);
   const [inner, setInner] = useState("");
   const query = value ?? inner;
@@ -85,7 +61,6 @@ export function SearchBar({
   const [sifted, setSifted] = useState(query);
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState(0);
-  const [mac, setMac] = useState(true);
   const [forming, setForming] = useState<string[]>([]);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -102,20 +77,24 @@ export function SearchBar({
         .slice(0, limit) as { item: Item; hits: number[] }[],
     [items, sifted, limit],
   );
-  const open = openProp ?? focused;
   const cursor = Math.min(active, Math.max(0, results.length - 1));
   // Inline completion when the top result starts with what you typed.
   const top = results[0]?.item.label ?? "";
   const ghost = query && top.toLowerCase().startsWith(query.toLowerCase()) ? top.slice(query.length) : "";
 
+  const mac = useSyncExternalStore(
+    () => () => {},
+    () => /Mac|iP/.test(navigator.platform),
+    () => true,
+  );
+
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMac(/Mac|iPhone|iPad/.test(navigator.platform));
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        input.current?.focus();
-      }
+      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
+      // Behind a dialog it can't take focus, so it leaves the key alone.
+      if (input.current?.closest("[inert]")) return;
+      e.preventDefault();
+      input.current?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -153,10 +132,6 @@ export function SearchBar({
       ctx.fillText(part.textContent ?? "", (pr.left - r.left) / scale, (pr.top - r.top) / scale + pr.height / scale / 2);
     });
     const data = ctx.getImageData(0, 0, w, h).data;
-    const rgb = colors.map((c) => {
-      const v = c.match(/[\d.]+/g)?.map(Number) ?? [19, 24, 27, 1];
-      return { rgb: `${v[0]},${v[1]},${v[2]}`, a: v.length > 3 ? v[3] : 1 };
-    });
     const S = grain;
     const bits: Bit[] = [];
     for (let y = 0, gy = 0; y < h; y += S, gy++) {
@@ -164,10 +139,9 @@ export function SearchBar({
         const i = (Math.min(h - 1, Math.floor(y + S / 2)) * w + Math.min(w - 1, Math.floor(x + S / 2))) * 4;
         const a = data[i + 3] / 255;
         if (a < 0.3) continue;
-        const c = rgb[Math.round(data[i] / 40)] ?? rgb[0];
         // An ordered dither riding a left-to-right sweep: the word thins out evenly, then goes.
         const th = 0.55 * (BAYER[(gy % 4) * 4 + (gx % 4)] / 16) + 0.45 * (x / w);
-        bits.push({ ox: x, oy: y, a: Math.min(1, a) * c.a, rgb: c.rgb, th });
+        bits.push({ ox: x, oy: y, color: colors[Math.round(data[i] / 40)] ?? colors[0], a, th });
       }
     }
     ghosts.current.set(label, { bits, mode: "out", t0: performance.now(), x: (r.left - base.left) / scale, y: (r.top - base.top) / scale });
@@ -219,7 +193,8 @@ export function SearchBar({
       for (const b of g.bits) {
         const on = g.mode === "out" ? b.th >= p : b.th < p;
         if (!on) continue;
-        ctx.fillStyle = `rgba(${b.rgb},${b.a.toFixed(3)})`;
+        ctx.globalAlpha = b.a;
+        ctx.fillStyle = b.color;
         ctx.fillRect(Math.round(g.x + b.ox), Math.round(g.y + b.oy), S, S);
       }
       if (g.mode === "in" && p >= 1) landed.push(label);
@@ -259,12 +234,11 @@ export function SearchBar({
       .filter((item) => match(item.label, query))
       .slice(0, limit)
       .map((i) => i.label);
-    if (open) results.filter((r) => !next.includes(r.item.label)).forEach((r) => crumble(r.item.label));
+    if (focused) results.filter((r) => !next.includes(r.item.label)).forEach((r) => crumble(r.item.label));
     const back = next.filter((l) => !now.has(l) && ghosts.current.get(l)?.bits.length);
-    if (back.length) {
-      returning.current = back;
-      setForming((f) => [...f.filter((l) => !back.includes(l)), ...back]);
-    }
+    returning.current = back;
+    // A row that leaves halfway through forming is done forming, or it would come back invisible.
+    setForming((f) => [...f.filter((l) => next.includes(l) && !back.includes(l)), ...back]);
     setActive(0);
     setSifted(query);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -296,13 +270,14 @@ export function SearchBar({
       e.preventDefault();
       const d = e.key === "ArrowDown" ? 1 : -1;
       setActive((cursor + d + results.length) % Math.max(results.length, 1));
-    } else if (e.key === "Tab" && ghost) {
+    } else if (e.key === "Tab" && !e.shiftKey && ghost) {
       e.preventDefault();
       change(top);
     } else if (e.key === "Enter" && results[cursor]) {
       e.preventDefault();
       pick(results[cursor].item);
     } else if (e.key === "Escape") {
+      e.preventDefault();
       if (query) change("");
       else input.current?.blur();
     }
@@ -312,40 +287,48 @@ export function SearchBar({
     <motion.div
       ref={root}
       initial={false}
-      animate={{ borderRadius: open ? 20 : 24 }}
+      animate={{ borderRadius: focused ? 20 : 24 }}
       transition={out}
-      className={`relative w-[360px] max-w-full overflow-hidden text-[13px] ${t.box} ${stroke ? t.stroke : ""} ${className}`}
+      // Pressing anywhere on the bar puts you in the field, and keeps you there.
+      onMouseDown={(e) => {
+        if (e.target === input.current) return;
+        e.preventDefault();
+        input.current?.focus();
+      }}
+      className={`relative w-[360px] max-w-full overflow-hidden bg-white text-[13px] text-[#13181b] dark:bg-[#1b2125] dark:text-white ${stroke ? "shadow-[0_0_0_1px_rgb(19_24_27/0.1)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]" : ""} ${className}`}
     >
       <div className="flex h-12 items-center gap-3 px-4">
-        <svg viewBox="0 0 16 16" className={`size-4 shrink-0 ${t.muted}`} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden>
+        <svg viewBox="0 0 16 16" className={`size-4 shrink-0 ${muted}`} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden>
           <circle cx="7" cy="7" r="4.5" />
           <path d="M10.5 10.5 13.5 13.5" />
         </svg>
-        <span className="relative flex min-w-0 flex-1">
+        <span className="relative flex min-w-0 flex-1 pointer-coarse:text-[16px]">
           <input
             ref={input}
             role="combobox"
-            aria-expanded={open}
+            aria-expanded={focused}
             aria-controls={`${id}-list`}
-            aria-activedescendant={open && results[cursor] ? `${id}-o${cursor}` : undefined}
+            aria-activedescendant={focused && results[cursor] ? `${id}-o${cursor}` : undefined}
+            aria-label={placeholder}
             aria-autocomplete="both"
+            autoComplete="off"
             value={query}
             placeholder={placeholder}
             onChange={(e) => change(e.target.value)}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onKeyDown={onKeyDown}
-            className={`min-w-0 flex-1 bg-transparent outline-none ${t.placeholder}`}
+            className={`min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#13181b]/45 dark:placeholder:text-white/45`}
           />
           {/* The completion, drawn right after what you typed. */}
           {ghost && (
             <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center whitespace-pre" aria-hidden>
               <span className="invisible">{query}</span>
-              <span className={t.faint}>{ghost}</span>
+              <span className={faint}>{ghost}</span>
             </span>
           )}
         </span>
-        <span className="relative grid overflow-hidden">
+        <span className="relative grid overflow-hidden pointer-coarse:hidden">
           <AnimatePresence initial={false} mode="popLayout">
             <motion.kbd
               key={ghost ? "tab" : focused ? "esc" : "k"}
@@ -353,7 +336,7 @@ export function SearchBar({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={ui}
-              className={`inline-flex h-6 items-center rounded-full px-2 font-mono text-[10.5px] ${t.kbd}`}
+              className={`inline-flex h-6 items-center rounded-full px-2 bg-[#13181b]/[0.06] font-mono text-[10.5px] text-[#13181b]/50 dark:bg-white/[0.1] dark:text-white/55`}
             >
               {ghost ? "Tab" : focused ? "Esc" : mac ? "⌘K" : "Ctrl K"}
             </motion.kbd>
@@ -362,9 +345,9 @@ export function SearchBar({
       </div>
 
       <AnimatePresence initial={false}>
-        {open && (
+        {focused && (
           <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={out} className="overflow-hidden">
-            <div className={`mx-4 h-px ${t.rule}`} />
+            <div className={`mx-4 h-px bg-[#13181b]/[0.06] dark:bg-white/[0.08]`} />
             <ul id={`${id}-list`} role="listbox" className="px-1.5 pt-1.5">
               <AnimatePresence initial={false}>
                 {results.map(({ item, hits }, i) => (
@@ -378,10 +361,7 @@ export function SearchBar({
                     role="option"
                     aria-selected={i === cursor}
                     onPointerMove={() => setActive(i)}
-                    onPointerDown={(e) => {
-                      e.preventDefault();
-                      pick(item);
-                    }}
+                    onClick={() => pick(item)}
                     // Leaving rows vanish at once (their dust takes over), then close the gap.
                     initial={{ height: 0, opacity: forming.includes(item.label) ? 1 : 0 }}
                     animate={{ height: ROW, opacity: 1 }}
@@ -393,19 +373,19 @@ export function SearchBar({
                       {i === cursor && (
                         <motion.span
                           layoutId={`${id}-active`}
-                          className={`absolute inset-0 rounded-[12px] ${t.active}`}
+                          className={`absolute inset-0 rounded-[12px] bg-[#13181b]/[0.05] dark:bg-white/[0.08]`}
                           transition={{ type: "spring", visualDuration: 0.22, bounce: 0 }}
                         />
                       )}
                       <span className="relative truncate" style={{ opacity: forming.includes(item.label) ? 0 : 1 }}>
                         {[...item.label].map((c, j) => (
-                          <span key={j} data-ch className={hits.includes(j) ? "" : t.muted}>
+                          <span key={j} data-ch className={hits.includes(j) ? "" : muted}>
                             {c}
                           </span>
                         ))}
                       </span>
                       {item.hint && (
-                        <span data-hint className={`relative shrink-0 font-mono text-[11px] ${t.faint}`} style={{ opacity: forming.includes(item.label) ? 0 : 1 }}>
+                        <span data-hint className={`relative shrink-0 font-mono text-[11px] ${faint}`} style={{ opacity: forming.includes(item.label) ? 0 : 1 }}>
                           {item.hint}
                         </span>
                       )}
@@ -414,13 +394,13 @@ export function SearchBar({
                 ))}
               </AnimatePresence>
               {results.length === 0 && (
-                <li className={`flex h-10 items-center px-3 ${t.muted}`}>
+                <li className={`flex h-10 items-center px-3 ${muted}`}>
                   No matches for “{sifted}”
                 </li>
               )}
             </ul>
-            <div className={`flex h-9 items-center justify-between px-4 font-mono text-[10.5px] ${t.faint}`}>
-              <span className="flex gap-3">
+            <div className={`flex h-9 items-center justify-between px-4 font-mono text-[10.5px] ${faint}`}>
+              <span className="flex gap-3 pointer-coarse:hidden">
                 <span>↑↓ move</span>
                 <span>↵ open</span>
                 <span>⇥ complete</span>

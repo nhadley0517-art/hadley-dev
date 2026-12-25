@@ -1,98 +1,96 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
-// Shared across every tooltip on the page: once one has shown, neighbours open
-// instantly for a short while — moving along a toolbar never waits twice.
-const warm = { until: 0 };
-
-const tones = {
-  light: { tip: "bg-[#13181b] text-white", kbd: "bg-white/15 text-white/70" },
-  dark: { tip: "bg-white text-[#13181b]", kbd: "bg-[#13181b]/10 text-[#13181b]/60" },
-};
+// Shared by every tooltip on the page. Only one shows at a time, and for a moment after it closes, the next opens with no wait.
+let closeOpen = () => {};
+let lastClosed = -Infinity;
+const WARM = 400;
+/** The least room to leave between a tip and the edge of the window, in px. */
+const EDGE = 8;
 
 type TooltipProps = {
-  content: string;
-  /** Keyboard shortcut shown beside the label. */
+  /** The trigger: one element, usually a button. */
+  children: React.ReactElement<{ "aria-describedby"?: string }>;
+  label: React.ReactNode;
+  /** Shown after the label, like "⌘B". */
   shortcut?: string;
+  /** Where it goes if there's room. */
   side?: "top" | "bottom";
-  /** Wait before the first tooltip opens, in ms. */
+  /** How long to wait before the first tip shows, in ms. */
   delay?: number;
-  tone?: "light" | "dark";
-  /** The trigger — a single focusable element. */
-  children: React.ReactNode;
 };
 
-/**
- * Waits before the first one, then gets out of the way: neighbours open instantly,
- * so scanning a toolbar is fluid. Keyboard focus opens it too, and Escape closes it.
- */
-export function Tooltip({ content, shortcut, side = "top", delay = 500, tone = "light", children }: TooltipProps) {
-  const t = tones[tone];
+/** A label that waits before it first shows, then opens at once for the next thing you point at. On touch, press and hold. */
+export function Tooltip({ children, label, shortcut, side = "top", delay = 500 }: TooltipProps) {
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<false | "fade" | "instant">(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const wrap = useRef<HTMLSpanElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
 
-  function show() {
-    clearTimeout(timer.current);
-    if (Date.now() < warm.until) setOpen(true);
-    else timer.current = setTimeout(() => setOpen(true), delay);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function show(how: "fade" | "instant") {
+    closeOpen();
+    closeOpen = () => setOpen(false);
+    setOpen(how);
+  }
+
+  function onPointerEnter(e: React.PointerEvent) {
+    if (e.pointerType === "touch" || open) return;
+    if (performance.now() - lastClosed < WARM) show("instant");
+    else timer.current = setTimeout(() => show("fade"), delay);
+  }
+
+  function onPointerDown(e: React.PointerEvent) {
+    hide();
+    if (e.pointerType === "touch") timer.current = setTimeout(() => show("fade"), delay);
   }
 
   function hide() {
     clearTimeout(timer.current);
-    if (open) warm.until = Date.now() + 400;
+    if (open) lastClosed = performance.now();
     setOpen(false);
   }
 
   useEffect(() => {
     if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  // Point the trigger at the tooltip while it is showing.
-  useEffect(() => {
-    const trigger = wrap.current?.firstElementChild;
-    if (!trigger) return;
-    if (open) trigger.setAttribute("aria-describedby", id);
-    else trigger.removeAttribute("aria-describedby");
-  }, [open, id]);
-
-  const dy = side === "top" ? 4 : -4;
+  // Keep it in the window: slide it in from the left and right edges, and flip it at the top and bottom.
+  useLayoutEffect(() => {
+    const el = tip.current;
+    if (!open || !el) return;
+    const box = el.getBoundingClientRect();
+    const trigger = el.parentElement!.getBoundingClientRect();
+    const scale = box.width / el.offsetWidth;
+    const room = box.height + EDGE * 2;
+    const fits = { top: trigger.top > room, bottom: innerHeight - trigger.bottom > room };
+    el.dataset.side = fits[side] ? side : fits.top ? "top" : "bottom";
+    el.style.marginLeft = `${(Math.max(0, EDGE - box.left) + Math.min(0, innerWidth - EDGE - box.right)) / scale}px`;
+  }, [open, side]);
 
   return (
-    <span
-      ref={wrap}
-      className="relative inline-flex"
-      onPointerEnter={show}
-      onPointerLeave={hide}
-      onFocus={show}
-      onBlur={hide}
-      onPointerDown={hide}
-    >
-      {children}
-      <AnimatePresence>
-        {open && (
-          <motion.span
-            id={id}
-            role="tooltip"
-            className={`pointer-events-none absolute left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full py-1.5 pl-3 text-[12px] ${shortcut ? "pr-1.5" : "pr-3"} ${side === "top" ? "bottom-full mb-2" : "top-full mt-2"} ${t.tip}`}
-            initial={{ opacity: 0, y: dy, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.08 } }}
-            transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
-          >
-            {content}
-            {shortcut && <kbd className={`rounded-full px-1.5 py-0.5 font-mono text-[10.5px] ${t.kbd}`}>{shortcut}</kbd>}
-          </motion.span>
-        )}
-      </AnimatePresence>
+    <span className="relative inline-flex" onPointerEnter={onPointerEnter} onPointerLeave={hide} onPointerDown={onPointerDown} onFocus={(e) => e.target.matches(":focus-visible") && show("instant")} onBlur={hide}>
+      {cloneElement(children, { "aria-describedby": open ? id : undefined })}
+      {open && (
+        <span
+          ref={tip}
+          id={id}
+          role="tooltip"
+          className={`pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-50 flex w-max max-w-[220px] -translate-x-1/2 items-center gap-1.5 rounded-[10px] bg-[#13181b] px-2.5 py-1 text-[12px] font-medium leading-[1.35] text-white data-[side=bottom]:bottom-auto data-[side=bottom]:top-[calc(100%+8px)] dark:bg-white dark:text-[#13181b] ${open === "fade" ? "transition duration-150 ease-out starting:translate-y-[3px] starting:opacity-0 motion-reduce:transition-none" : ""}`}
+        >
+          {label}
+          {shortcut && <kbd className="rounded-[4px] bg-current/15 px-1 font-mono text-[10.5px] font-normal">{shortcut}</kbd>}
+        </span>
+      )}
     </span>
   );
 }

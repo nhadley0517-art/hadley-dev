@@ -1,74 +1,56 @@
 # Component Library Project — Context
 
-## The idea
-A personal micro-interaction component library, modeled on interior.dev's format: small, individually shareable, animated React components organized into categories. Goal is content + product in one: post one component at a time on X ("easy to spam, like little interactions"), and have something real developers/designers can actually install and use.
+**`COMPONENT_PLAN.md` is the plan.** It sets the style ("objects, not effects"), the motion rules, the checklist every component must pass, the three levels (signature, small, blocks), and what to build next. Where anything here disagrees with it, the plan wins. This file only keeps the practical facts the plan doesn't cover.
 
-## Why this project
-- No backend, no AI inference cost, nothing to maintain long-term — just components, install and forget
-- Plays directly to Noah's strongest demonstrated skill: motion, restraint, interaction detail (Linear status-dot admiration, Cove's loading/empty/error states, the Persona challenge's state design all point here)
-- Real developer utility — people can install individual components, giving genuine usage, not just likes
-- Direct resume/portfolio value for design engineer roles (Ando, Gooseworks, Checkmate, Lemma, Vercel-type companies all care about exactly this combination)
+## What it is
+A personal component library, working name **hadley.dev**. Small, individually installable React components, each one a real product part with one clear idea. Content and product in one: each piece can be posted on its own, and people can actually install it.
 
-## Reference / inspiration
-- **interior.dev** — format reference. Free/open-source React micro-interaction library, ~54 animated components (Loading Button, Hold to Confirm, Segmented Control, Like Burst, etc), distributed via shadcn CLI under a "One file. Yours" philosophy. Each component is individually shareable via short animated demo + one-sentence description. Category structure: Action Feedback, Input, Async, Notification, etc.
-- **natural.com** — visual style reference. Pure black/white/gray, no gradients, no soft drop shadows, thin 1px borders, small pill-shaped buttons, generous whitespace, one tiny accent shape as the only decoration, quiet non-bouncy motion.
-- **recent.design** — confirms the format, not the style. A curated feed of isolated micro-interaction moments/screenshots from real products — validates the "one small interaction clip per post" approach.
+## Locked decisions (still true)
+- **Color:** light mode first. Warm grayscale plus one accent, `--signal` (#e4572e, from the Loop palette on noahhadley.com). It means exactly one thing: "this needs you." Never decorative.
+- **Stack:** Next.js (App Router) + Tailwind v4 + Motion (`motion/react`).
+- **Distribution:** a shadcn registry served by the docs site: `npx shadcn@latest add https://hadley-dev.vercel.app/r/<slug>.json`. `registry.json` → `shadcn build` → `public/r/`. No custom CLI.
 
-## Explicit direction from Noah
-- Wants it visually and structurally **unique to him**, not a reskin of interior.dev. Components will necessarily overlap (can't reinvent a button), but naming, visual system, and the standout category should feel like his own point of view.
-- Style should draw on his own portfolio's minimalist aesthetic plus natural.com and recent.design.
-- Wants a mix of: (1) simple/overlooked interactions most designers get wrong or ignore (copy button, loading button, focus states), executed really well, and (2) unique/signature components that only he would build.
+## History
+- 2026-12-07: started fresh on the `fresh-start` branch. Kept the five keepers (Character Limit, Search Bar, Profile Card, Side Nav, Segmented Control), synced from the newer copies in the portfolio. The full 50-piece library before the cut is the commit `f32aae4` on `master`.
+- Dither stays where it already lives (Search Bar results, Side Nav labels, the Profile Card's pixel bear and landscape). New components don't use it as their main effect.
 
-## Proposed visual system (draft, not finalized)
-- Grayscale only (black/white/gray), no color except possibly one single muted accent chosen once and reused everywhere — open question: full grayscale like Natural, or one accent color
-- No soft shadows/glassmorphism — flat surfaces, thin 1px borders
-- Motion: quiet ease curves by default, spring/bounce reserved only for literally physical interactions (hold, drag)
-- Generous whitespace around every demo
-- Typography carries hierarchy, not color or weight tricks
+## How demos behave (2026-12-23)
+- Gallery and index previews play themselves and can't be touched. `src/components/preview.tsx` makes them inert and gives each its own React root, so a scripted press never reaches another component's "click outside".
+- An opened piece, demo mode and `/stage` never autoplay. `useAutoplay` in `src/demos/_press.ts` only runs in the gallery.
+- Components have no `tone` prop. They use Tailwind `dark:`, and the site's Theme control turns only the stage dark, poured in from the switch. The panel and the site stay light.
 
-## Proposed category structure (draft, renamed from interior.dev's naming)
-- **Confirmations** (was "Action Feedback") — copy button, submit success state, destructive confirm-in-place, loading button
-- **Precision** (was "Input") — segmented control, toggle switch, focus/error states, character counter near limit
-- **Presence** (was "Async/Status") — skeleton-to-content swap, status dot transition, retry state after failed request, optimistic update with silent rollback
-- **Signals** (was "Notification") — undo toast, inline validation toast, badge count animation
-- **Judgment** (signature category, no interior.dev equivalent) — agent confirmation component (low-stakes quiet ambient indicator + pause option vs. high-stakes explicit stop with plain-language detail, pulled from the Persona design challenge thinking), hold to confirm (friction scaled to destructiveness), "automate this?" prompt after repeated manual approvals, empty state that offers a next action instead of a dead end
+## On a phone
+- The opened view scrolls as one page (stage, then panel). Nothing on the stage may trap a finger: only grips and handles get `touch-none`, everything else `touch-pan-y` or nothing.
+- Pieces get narrower, never smaller (`phone` in `src/components/fit.tsx`), so touch targets stay real size.
+- Text inputs are 16px on touch (`pointer-coarse:text-[16px]`), or iPhones zoom in on focus. Keyboard hints are `pointer-coarse:hidden`.
 
-"Judgment" is the category most worth leading with on X since it's Noah's actual design POV (AI-permission-moment design) and nothing like it exists in other component libraries.
+## The look (2026-12-23, back to the original's)
+- **One object per piece.** The demo is the component on the gray stage. No app windows, phone frames, page headers or filler text around it.
+- **White on gray, flat.** Surfaces are `bg-white` / `dark:bg-[#1b2125]`. Things that float are `dark:bg-[#262d32]` and may have the one soft shadow in light. No outline rings (the email field is the exception), no dividers.
+- **Three corners.** Controls are pills, cards and rows are 20px, highlights inside them 14px.
+- **Soft is the default button.** `ink` is asked for by name, for the one main action.
+- **Ink flips.** The one strong thing is `#13181b` in light and white in dark. Signal orange only means "this needs you".
+- A backdrop dims the whole stage, never a box inside it.
+- Installs go to `components/hadley/`, never `components/ui/`, so they can't overwrite a project's own shadcn Button.
 
-## Open questions to lock before building
-1. **Library name** — short, quiet, one word ideally
-2. **Accent color** — pure grayscale, or one muted accent used everywhere
-3. **Stack** — React + Tailwind + Framer Motion (matches interior.dev's approach) vs. React Native (fresher off No. 2)
-4. **Distribution model** — shadcn-style CLI (`npx <name> add copy-button`) vs. a simple docs site with copy-paste code blocks (CLI is more impressive but is its own build project on top of the components)
-5. **Starting set** — which 5 components to build first
-
-## Decisions (locked 2026-09-25)
-1. **Name** — working name **hadley.dev**; official name TBD.
-2. **Color** — light mode only. Grayscale + one semantic accent, `--signal` (#e4572e, from the Loop palette on noahhadley.com). It means exactly one thing: "this needs you" (high-stakes approvals, destructive holds, blocked status). Never decorative.
-3. **Stack** — Next.js (App Router) + Tailwind v4 + Motion (`motion/react`).
-4. **Distribution** — shadcn registry served by the docs site: `npx shadcn@latest add https://hadley.dev/r/<slug>.json`. `registry.json` → `shadcn build` → `public/r/`. No custom CLI.
-5. **Starting set** — Agent Permission, Hold to Confirm (Judgment); Copy Button (Confirmations); Status Dot (Presence); Undo Toast (Signals).
-
-## Roadmap (order of operations)
-1. Aesthetic: style tokens in `src/app/globals.css`, iterated on `/lab`
-2. Finish the first 5 components in that style
-3. Build the rest
-4. Build the showcase site with great UX
-
-## Direction (2026-09-29)
-- **The site is an archive.** White wall, gray plinths, white objects. Each piece has a museum placard (name, catalogue no., one line, room). Gallery and Index views (the Index is a catalogue list with a live preview), filterable by room.
-- **Detail view (bencho.dev-style).** Clicking a piece opens a stage + panel: Preview/Code, replay, prev/next. The panel controls (Fill, Stroke, Corner, Bounce…) are the component's real props. State lives in the URL (`?c=slug&tone=dark`), so Share copies the tuned piece.
-- **Each component does one thing.** No scenario chips, no in-component dividers. Stroke is opt-in, never the default.
-- Components take `tone` ("light" | "dark") and `stroke` where they make sense, plus motion props (`bounce` 0–100 → spring bounce).
+## The site
+- **An archive.** White wall, gray plinths, white objects. Each piece has a placard (name, catalogue number, one line, room). Gallery and Index views, filterable by room. The header counts only rooms that hold work.
+- **Detail view.** A stage plus a panel: Preview/Code, replay, prev/next. The panel's controls are the component's real props, including its dial. State lives in the URL (`?c=slug&weight=0`), so Share copies the tuned piece.
+- **Demo mode.** `/stage/<slug>` shows a piece alone, blown up for recording. R replays, B swaps the background, query params tune it.
 
 ## Where things live
-- Components: `src/registry/hadley/*.tsx` (self-contained, only `motion`; colors are literal Tailwind classes)
-- Demos + controls: `src/demos/*.tsx`; control schema and usage snippets in `src/demos/index.ts`
-- Catalogue (numbers, rooms, placards): `src/lib/components.ts`
-- Site: `src/components/archive.tsx` (home), `detail.tsx` (modal), `controls.tsx` (panel controls), `fit.tsx` (scales pieces to plinths)
-- `/stage/[slug]?tone=dark` — chrome-free for recording, R replays. `/lab` tokens, `/lab/check` standard checklist.
+- Components: `src/registry/hadley/*.tsx`. Self-contained: only `motion` as a dependency, colors as literal Tailwind classes, signal via `var(--signal, #e4572e)`.
+- Shared engines (if a piece needs one): a plain `.ts` file next to the components. The registry script ships it with every component that imports it.
+- Demos + controls: `src/demos/<slug>.tsx`; the control schema and usage snippets are in `src/demos/index.ts`.
+- Catalogue (numbers, rooms, placards, technical notes): `src/lib/components.ts`.
+- Site: `src/components/archive.tsx` (home), `detail.tsx` (modal), `present.tsx` (demo mode), `controls.tsx` (panel controls), `fit.tsx` (scales pieces to plinths).
+- `/lab` holds the style tokens; `/lab/check` is the checklist harness (still the old checklist; to be updated to the plan's).
 
 ## Adding a piece
-1. `src/registry/hadley/<slug>.tsx` 2. `src/demos/<slug>.tsx` + entry (controls, usage) in `src/demos/index.ts` 3. catalogue entry (room, description, technical `notes`) in `src/lib/components.ts` 4. `npm run build` (regenerates `registry.json` via `scripts/registry.cjs`)
+1. Agree the one-sentence idea and behavior first (see the plan).
+2. `src/registry/hadley/<slug>.tsx`, with the sentence as the first line of its doc comment.
+3. `src/demos/<slug>.tsx`, plus its entry (controls, usage) in `src/demos/index.ts`. The dial is a control.
+4. Its catalogue entry in `src/lib/components.ts`: room, description (the sentence), technical notes, numbered after the last piece.
+5. `npm run build` regenerates `registry.json` (via `scripts/registry.cjs`) and the site.
 
-Rooms (10): Judgment, Confirmations, Precision, Presence, Signals, Navigation, Surfaces, Data, Sections, Type. Demo artwork lives in `public/art/*.svg` (hand-drawn grayscale SVGs).
+Rooms: Judgment, Confirmations, Precision, Presence, Signals, Navigation, Surfaces, Data, Sections, Type. A room shows only once something is in it.

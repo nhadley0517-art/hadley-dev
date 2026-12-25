@@ -1,190 +1,101 @@
 "use client";
 
-import { AnimatePresence, motion, useAnimate, type Transition } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { Button, type ButtonProps } from "./button";
 
-const out: Transition = { duration: 0.34, ease: [0.16, 1, 0.3, 1] };
-const ui: Transition = { duration: 0.2, ease: [0.2, 0, 0, 1] };
+type State = "idle" | "loading" | "done" | "error";
 
-const tones = {
-  light: {
-    base: "bg-white text-[#13181b] hover:bg-[#fafafa]",
-    stroke: "shadow-[0_0_0_1px_rgb(19_24_27/0.1)]",
-    focus: "focus-visible:shadow-[0_0_0_2px_#f4f4f5,0_0_0_3.5px_rgb(19_24_27/0.4)]",
-  },
-  dark: {
-    base: "bg-[#13181b] text-white hover:bg-[#1f2427]",
-    stroke: "shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]",
-    focus: "focus-visible:shadow-[0_0_0_2px_#f4f4f5,0_0_0_3.5px_rgb(19_24_27/0.6)]",
-  },
-};
-
-type Phase = "idle" | "loading" | "done" | "error";
-const phases: Phase[] = ["idle", "loading", "done", "error"];
-
-type LoadingButtonProps = {
-  children?: string;
+type LoadingButtonProps = Omit<ButtonProps, "onClick"> & {
+  /** Return a promise. It shows as loading while pending, then as done or, if it rejects, as an error. */
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => Promise<unknown> | void;
+  /** Set the state yourself, for work that doesn't start from onClick. */
+  state?: State;
   loadingLabel?: string;
   doneLabel?: string;
-  /** Shown when onAction rejects. Clicking again retries. */
   errorLabel?: string;
-  /** Minimum time in "loading", in ms, so fast work doesn't flash. */
-  minLoading?: number;
-  /** Your async work. The button stays in "loading" until it resolves. */
-  onAction?: () => Promise<void>;
-  /** How long "done" holds before returning, in ms. */
-  doneFor?: number;
-  tone?: "light" | "dark";
-  stroke?: boolean;
-  /** Corner radius in px. Omit for a pill. */
-  radius?: number;
-  className?: string;
 };
 
-/**
- * Save → Saving → Saved. The label swaps in place and the button eases
- * to each new width, so nothing around it jumps.
- */
-export function LoadingButton({
-  children = "Save",
-  loadingLabel = "Saving",
-  doneLabel = "Saved",
-  errorLabel = "Try again",
-  minLoading = 600,
-  onAction,
-  doneFor = 1500,
-  tone = "light",
-  stroke = false,
-  radius,
-  className = "",
-}: LoadingButtonProps) {
-  const t = tones[tone];
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [widths, setWidths] = useState<Record<Phase, number> | null>(null);
-  const sizer = useRef<HTMLSpanElement>(null);
-  const [scope, shake] = useAnimate<HTMLButtonElement>();
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A button that shows how its work is going, without ever changing size. */
+export function LoadingButton({ children, onClick, state: controlled, loadingLabel = "Saving", doneLabel = "Saved", errorLabel = "Try again", variant = "soft", className = "", ...props }: LoadingButtonProps) {
+  const [inner, setInner] = useState<State>("idle");
+  const state = controlled ?? inner;
+  const busy = state === "loading" || state === "done";
 
   useEffect(() => {
-    const measure = () => {
-      const els = sizer.current?.children;
-      if (!els) return;
-      setWidths(Object.fromEntries(phases.map((ph, i) => [ph, (els[i] as HTMLElement).offsetWidth])) as Record<Phase, number>);
-    };
-    measure();
-    document.fonts?.ready.then(measure);
-  }, [children, loadingLabel, doneLabel, errorLabel]);
+    if (inner !== "done") return;
+    const timer = setTimeout(() => setInner("idle"), 1600);
+    return () => clearTimeout(timer);
+  }, [inner]);
 
-  useEffect(() => {
-    if (phase !== "done") return;
-    const id = setTimeout(() => setPhase("idle"), doneFor);
-    return () => clearTimeout(id);
-  }, [phase, doneFor]);
-
-  async function run() {
-    if (phase === "loading" || phase === "done") return;
-    setPhase("loading");
-    const started = performance.now();
-    const settle = () => new Promise((r) => setTimeout(r, Math.max(0, minLoading - (performance.now() - started))));
-    try {
-      await onAction?.();
-      await settle();
-      setPhase("done");
-    } catch {
-      await settle();
-      setPhase("error");
-      shake(scope.current, { x: [0, -4, 4, -3, 3, 0] }, { duration: 0.36 });
-    }
+  async function run(e: React.MouseEvent<HTMLButtonElement>) {
+    // Not `disabled`, which would drop keyboard focus, so a second submit is stopped here.
+    if (busy) return e.preventDefault();
+    setInner("loading");
+    // At least half a second, so quick work doesn't flash.
+    const [work] = await Promise.allSettled([(async () => onClick?.(e))(), wait(500)]);
+    setInner(work.status === "fulfilled" ? "done" : "error");
   }
 
-  // In the sizer, icons are plain placeholders so nothing animates off-screen.
-  const face = (p: Phase, measuring = false) => (
+  // Every face sits in the same cell. The one showing is in place, the rest wait above or below it.
+  const at = state === "idle" ? 0 : state === "error" ? 2 : 1;
+  const face = (i: number) => ({
+    "aria-hidden": i !== at,
+    className: `col-start-1 row-start-1 flex items-center gap-2 transition duration-200 ease-out motion-reduce:transition-none ${i === at ? "" : i < at ? "-translate-y-3 opacity-0" : "translate-y-3 opacity-0"}`,
+  });
+  // The word only rolls from loading to done. Otherwise it stays as it was while its face leaves.
+  const finished = state === "done" || state === "idle";
+  const word = (shown: boolean, from: string) =>
+    `col-start-1 row-start-1 text-left ${state === "done" ? "transition duration-200 ease-out motion-reduce:transition-none" : ""} ${shown ? "" : `${from} opacity-0`}`;
+
+  return (
     <>
-      {p !== "idle" &&
-        (measuring ? <span className="size-3.5 shrink-0" /> : p === "loading" ? <Spinner /> : p === "done" ? <Check /> : <Alert />)}
-      <span>{{ idle: children, loading: loadingLabel, done: doneLabel, error: errorLabel }[p]}</span>
+      <Button
+        variant={variant}
+        aria-busy={state === "loading"}
+        aria-disabled={busy}
+        onClick={run}
+        className={`${busy ? "cursor-default" : ""} ${state !== "error" ? "" : variant === "ink" ? "bg-[var(--signal,#e4572e)]! text-white!" : "text-[var(--signal,#e4572e)]!"} ${className}`}
+        {...props}
+      >
+        <span className="grid place-items-center">
+          <span {...face(0)}>{children}</span>
+          <span {...face(1)}>
+            <Progress spinning={busy} finished={finished} />
+            <span className="grid">
+              <span aria-hidden={finished} className={word(!finished, "-translate-y-2")}>
+                {loadingLabel}
+              </span>
+              <span aria-hidden={!finished} className={word(finished, "translate-y-2")}>
+                {doneLabel}
+              </span>
+            </span>
+          </span>
+          <span {...face(2)}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden>
+              <circle cx={8} cy={8} r={6} />
+              <path d="M8 5.2v3.2M8 10.8v.01" />
+            </svg>
+            {errorLabel}
+          </span>
+        </span>
+      </Button>
+      <span role="status" className="sr-only">
+        {{ idle: "", loading: loadingLabel, done: doneLabel, error: `Failed. ${errorLabel}` }[state]}
+      </span>
     </>
   );
-
-  return (
-    <motion.button
-      ref={scope}
-      type="button"
-      onClick={run}
-      aria-busy={phase === "loading"}
-      initial={false}
-      animate={{ width: widths ? widths[phase] : "auto" }}
-      transition={out}
-      style={{ borderRadius: radius == null ? 999 : radius }}
-      className={`relative inline-flex h-10 select-none items-center justify-center overflow-hidden text-[13px] outline-none transition-[background-color,box-shadow] duration-150 active:scale-[0.97] ${t.base} ${stroke ? t.stroke : ""} ${t.focus} ${className}`}
-    >
-      <AnimatePresence initial={false} mode="popLayout">
-        <motion.span
-          key={phase}
-          className="flex items-center gap-2 whitespace-nowrap px-5"
-          initial={{ opacity: 0, y: 10, filter: "blur(2px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          exit={{ opacity: 0, y: -10, filter: "blur(2px)" }}
-          transition={ui}
-        >
-          {face(phase)}
-        </motion.span>
-      </AnimatePresence>
-
-      {/* Measures each face so the width can ease between them. */}
-      <span ref={sizer} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 flex">
-        {phases.map((p) => (
-          <span key={p} className="flex items-center gap-2 whitespace-nowrap px-5">
-            {face(p, true)}
-          </span>
-        ))}
-      </span>
-
-      <span className="sr-only" aria-live="polite">
-        {phase === "done" ? doneLabel : phase === "error" ? "Failed. " + errorLabel : ""}
-      </span>
-    </motion.button>
-  );
 }
 
-function Spinner() {
+/** An arc that spins, then closes into a ring as a check draws inside it. */
+function Progress({ spinning, finished }: { spinning: boolean; finished: boolean }) {
+  const draw = `[stroke-dasharray:1] ${finished ? "transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none" : ""}`;
   return (
-    <motion.svg
-      viewBox="0 0 16 16"
-      className="size-3.5 shrink-0"
-      fill="none"
-      animate={{ rotate: 360 }}
-      transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
-      aria-hidden
-    >
-      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity={0.2} strokeWidth={1.6} />
-      <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" />
-    </motion.svg>
-  );
-}
-
-function Check() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-3.5 shrink-0" aria-hidden>
-      <motion.path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ duration: 0.3, ease: "easeOut", delay: 0.08 }}
-      />
-    </svg>
-  );
-}
-
-function Alert() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
-      <path d="M8 4.5v4.25" />
-      <circle cx="8" cy="11.5" r="0.4" fill="currentColor" />
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx={8} cy={8} r={6} opacity={0.25} />
+      <circle cx={8} cy={8} r={6} pathLength={1} strokeDashoffset={finished ? 0 : 0.72} className={`origin-center animate-spin [animation-duration:750ms] motion-reduce:animate-none ${spinning ? "" : "[animation-play-state:paused]"} ${draw}`} />
+      <path d="M5.4 8.3 7.2 10.1 10.6 6.2" pathLength={1} strokeDashoffset={finished ? 0 : 1} className={`delay-100 ${finished ? "" : "opacity-0"} ${draw}`} />
     </svg>
   );
 }

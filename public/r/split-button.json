@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "split-button",
+  "title": "Split Button",
+  "description": "One button that does the usual thing, with the other ways to do it one click away.",
+  "dependencies": [],
+  "registryDependencies": [
+    "https://hadley-dev.vercel.app/r/button.json",
+    "https://hadley-dev.vercel.app/r/dropdown-menu.json"
+  ],
+  "files": [
+    {
+      "path": "src/registry/hadley/split-button.tsx",
+      "content": "\"use client\";\n\nimport { useState } from \"react\";\nimport { Button, type ButtonProps } from \"./button\";\nimport { DropdownMenu } from \"./dropdown-menu\";\n\nexport type SplitOption = {\n  value: string;\n  label: string;\n  /** A line in the menu on what it does. */\n  detail?: string;\n};\n\ntype SplitButtonProps = Pick<ButtonProps, \"variant\" | \"size\" | \"disabled\"> & {\n  options: SplitOption[];\n  value?: string;\n  defaultValue?: string;\n  /** Another option was picked. It becomes the main action, but doesn't run yet. */\n  onValueChange?: (value: string) => void;\n  /** The main half was clicked. */\n  onClick?: (value: string) => void;\n  className?: string;\n};\n\n/** One button for the usual action, with the other ways to do it behind a caret. */\nexport function SplitButton({ options, value, defaultValue, onValueChange, onClick, variant = \"soft\", size, disabled, className = \"\" }: SplitButtonProps) {\n  const [inner, setInner] = useState(defaultValue ?? options[0].value);\n  const chosen = value ?? inner;\n  const at = options.findIndex((o) => o.value === chosen);\n\n  return (\n    <div className={`inline-flex gap-0.5 ${className}`}>\n      <Button variant={variant} size={size} disabled={disabled} onClick={() => onClick?.(chosen)} className=\"origin-right rounded-r-[6px] pr-4\">\n        {/* The labels share one cell, so the button is as wide as the longest and never jumps. */}\n        <span className=\"grid\">\n          {options.map((o, i) => (\n            <span\n              key={o.value}\n              aria-hidden={i !== at}\n              className={`col-start-1 row-start-1 transition duration-200 ease-out motion-reduce:transition-none ${i === at ? \"\" : i < at ? \"-translate-y-2 opacity-0\" : \"translate-y-2 opacity-0\"}`}\n            >\n              {o.label}\n            </span>\n          ))}\n        </span>\n      </Button>\n      <DropdownMenu\n        aria-label=\"More options\"\n        align=\"end\"\n        variant={variant}\n        size={size}\n        disabled={disabled}\n        className=\"origin-left rounded-l-[6px] pl-2.5 pr-3\"\n        items={options.map((o) => ({\n          label: o.label,\n          detail: o.detail,\n          checked: o.value === chosen,\n          onSelect: () => {\n            setInner(o.value);\n            if (o.value !== chosen) onValueChange?.(o.value);\n          },\n        }))}\n      />\n    </div>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "components/hadley/split-button.tsx"
+    }
+  ],
+  "type": "registry:component"
+}

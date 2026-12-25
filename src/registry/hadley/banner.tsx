@@ -1,126 +1,59 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
-
-const out = { duration: 0.4, ease: [0.16, 1, 0.3, 1] } as const;
-
-const tones = {
-  light: {
-    bar: "bg-white text-[#13181b]",
-    chip: "bg-[#13181b] text-white",
-    muted: "text-[#13181b]/55",
-    close: "text-[#13181b]/40 hover:bg-[#13181b]/[0.06] hover:text-[#13181b]",
-    stroke: "shadow-[0_0_0_1px_rgb(19_24_27/0.1)]",
-  },
-  dark: {
-    bar: "bg-[#13181b] text-white",
-    chip: "bg-white text-[#13181b]",
-    muted: "text-white/55",
-    close: "text-white/45 hover:bg-white/[0.1] hover:text-white",
-    stroke: "shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]",
-  },
-};
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useState } from "react";
 
 type BannerProps = {
+  /** The message. One sentence. */
   children: React.ReactNode;
-  /** Short tag before the message. */
-  label?: string;
-  href?: string;
-  actionLabel?: string;
-  dismissible?: boolean;
-  /** When set, dismissal is remembered in localStorage under this id. */
-  id?: string;
+  action?: { label: string; onClick: () => void };
+  /** It can't wait: adds a mark in the signal color, and screen readers hear it right away. */
+  urgent?: boolean;
+  /** Leave out to let it close itself. */
+  open?: boolean;
   onDismiss?: () => void;
-  tone?: "light" | "dark";
-  stroke?: boolean;
-  radius?: number;
   className?: string;
 };
 
-/**
- * An announcement that leaves politely: dismissing collapses its height,
- * so whatever sits below eases up instead of jumping.
- */
-export function Banner({
-  children,
-  label = "New",
-  href = "#",
-  actionLabel = "Read more",
-  dismissible = true,
-  id,
-  onDismiss,
-  tone = "light",
-  stroke = false,
-  radius = 999,
-  className = "",
-}: BannerProps) {
-  const t = tones[tone];
-  const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    if (!id) return;
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (localStorage.getItem(`banner:${id}`)) setOpen(false);
-    } catch {}
-  }, [id]);
+/** One notice at the top of the page. Dismiss it and the page moves up into its place. */
+export function Banner({ children, action, urgent, open, onDismiss, className = "" }: BannerProps) {
+  const [dismissed, setDismissed] = useState(false);
+  const reduced = useReducedMotion();
 
   function dismiss() {
-    setOpen(false);
-    try {
-      if (id) localStorage.setItem(`banner:${id}`, "1");
-    } catch {}
+    setDismissed(true);
     onDismiss?.();
   }
 
   return (
     <AnimatePresence initial={false}>
-      {open && (
+      {(open ?? !dismissed) && (
         <motion.div
-          role="region"
-          aria-label="Announcement"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0, filter: "blur(2px)" }}
-          transition={out}
-          className={`w-full overflow-hidden ${className}`}
+          role={urgent ? "alert" : "status"}
+          initial={{ height: 0 }}
+          animate={{ height: "auto" }}
+          exit={{ height: 0 }}
+          transition={{ duration: reduced ? 0 : 0.26, ease: [0.23, 1, 0.32, 1] }}
+          className={`flex flex-col justify-end overflow-hidden rounded-[22px] bg-[#13181b] text-[13px] text-white dark:bg-white dark:text-[#13181b] ${className}`}
         >
-          <div
-            style={{ borderRadius: radius }}
-            className={`group relative flex h-11 items-center gap-3 pl-1.5 pr-1.5 text-[13px] ${t.bar} ${stroke ? t.stroke : ""}`}
-          >
-            <span className={`inline-flex h-8 shrink-0 items-center rounded-full px-3 text-[12px] ${t.chip}`}>{label}</span>
-            <a href={href} className="flex min-w-0 flex-1 items-center gap-3 outline-none after:absolute after:inset-0 after:content-['']">
-              <span className="truncate">{children}</span>
-              <span className={`ml-auto flex shrink-0 items-center gap-1 ${t.muted}`}>
-                {actionLabel}
-                <svg
-                  viewBox="0 0 16 16"
-                  className="size-3 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.6}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" />
-                </svg>
-              </span>
-            </a>
-            {dismissible && (
-              <button
-                type="button"
-                onClick={dismiss}
-                aria-label="Dismiss"
-                className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full outline-none transition-colors ${t.close} focus-visible:shadow-[0_0_0_1.5px_currentColor]`}
-              >
-                <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
-                  <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
-                </svg>
+          <div className="flex shrink-0 items-center gap-3 py-2 pl-4 pr-2">
+            {urgent && (
+              <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-[var(--signal,#e4572e)]" aria-hidden>
+                <circle cx="8" cy="8" r="7" fill="currentColor" />
+                <path d="M8 4.5v4M8 11.25v.01" stroke="#fff" strokeWidth={1.75} strokeLinecap="round" />
+              </svg>
+            )}
+            <p className="min-w-0 flex-1">{children}</p>
+            {action && (
+              <button type="button" onClick={action.onClick} className="h-7 shrink-0 rounded-full bg-white px-3 text-[12.5px] font-medium text-[#13181b] outline-offset-2 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-current/60 dark:bg-[#13181b] dark:text-white dark:hover:bg-[#262c30] active:scale-[0.97]">
+                {action.label}
               </button>
             )}
+            <button type="button" aria-label="Dismiss" onClick={dismiss} className="grid size-7 shrink-0 place-items-center rounded-full opacity-60 transition hover:bg-current/10 hover:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current/60">
+              <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
+                <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
+              </svg>
+            </button>
           </div>
         </motion.div>
       )}

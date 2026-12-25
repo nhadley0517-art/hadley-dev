@@ -1,121 +1,37 @@
 "use client";
 
-import { animate, motion, useMotionValue } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
-const sizes = {
-  sm: { w: 36, h: 22, pad: 2 },
-  md: { w: 44, h: 26, pad: 3 },
-  lg: { w: 52, h: 30, pad: 3 },
-};
-
-type ToggleProps = {
+export type ToggleProps = Omit<React.ComponentProps<"button">, "type" | "role" | "children"> & {
   checked?: boolean;
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
-  size?: keyof typeof sizes;
-  /** 0 = no overshoot, 100 = very springy. */
-  bounce?: number;
-  /** Stretch the thumb while pressed. */
-  stretch?: boolean;
-  label?: string;
-  className?: string;
+  /** How long the thumb takes to cross, in ms. */
+  speed?: number;
 };
 
-/**
- * Click it, or drag the thumb across. It widens under your finger like it's being
- * pushed, then settles with a little give.
- */
-export function Toggle({
-  checked,
-  defaultChecked = false,
-  onCheckedChange,
-  size = "md",
-  bounce = 25,
-  stretch = true,
-  label = "Toggle",
-  className = "",
-}: ToggleProps) {
+/** A switch that flips the moment you click it. Name it with a <label htmlFor> or aria-label. */
+export function Toggle({ checked, defaultChecked = false, onCheckedChange, speed = 180, onClick, className = "", style, ...props }: ToggleProps) {
   const [inner, setInner] = useState(defaultChecked);
-  const [pressed, setPressed] = useState(false);
   const on = checked ?? inner;
-  const s = sizes[size];
-  const thumb = s.h - s.pad * 2;
-  const grow = stretch && pressed ? Math.round(thumb * 0.28) : 0;
-  const travel = s.w - s.pad * 2 - thumb;
-  const spring = { type: "spring" as const, visualDuration: 0.32, bounce: bounce / 100 };
-
-  const x = useMotionValue(on ? travel : 0);
-  const width = useMotionValue(thumb);
-  const drag = useRef<{ start: number; from: number; moved: boolean } | null>(null);
-  // The click that follows a drag must not toggle again.
-  const dragged = useRef(false);
-
-  // Settle the thumb wherever state says it should be.
-  useEffect(() => {
-    if (drag.current?.moved) return;
-    animate(width, thumb + grow, spring);
-    animate(x, on ? travel - grow : 0, spring);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, grow, thumb, travel, bounce]);
-
-  function set(next: boolean) {
-    setInner(next);
-    onCheckedChange?.(next);
-  }
 
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
-      aria-label={label}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { start: e.clientX, from: x.get(), moved: false };
-        setPressed(true);
+      onClick={(e) => {
+        onClick?.(e);
+        if (e.defaultPrevented) return;
+        setInner(!on);
+        onCheckedChange?.(!on);
       }}
-      onPointerMove={(e) => {
-        const d = drag.current;
-        if (!d) return;
-        const dx = e.clientX - d.start;
-        if (!d.moved && Math.abs(dx) < 3) return;
-        d.moved = true;
-        x.set(Math.min(travel - grow, Math.max(0, d.from + dx)));
-      }}
-      onPointerUp={() => {
-        const d = drag.current;
-        setPressed(false);
-        if (d?.moved) {
-          const next = x.get() > (travel - grow) / 2;
-          drag.current = null;
-          dragged.current = true;
-          animate(x, next ? travel : 0, spring);
-          animate(width, thumb, spring);
-          if (next !== on) set(next);
-        } else drag.current = null;
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-        setPressed(false);
-      }}
-      onClick={() => {
-        if (dragged.current) {
-          dragged.current = false;
-          return;
-        }
-        set(!on);
-      }}
-      style={{ width: s.w, height: s.h, padding: s.pad }}
-      className={`relative shrink-0 touch-none select-none rounded-full outline-none transition-colors duration-200 ease-[cubic-bezier(0.2,0,0,1)] focus-visible:shadow-[0_0_0_2px_#f4f4f5,0_0_0_3.5px_rgb(19_24_27/0.4)] ${
-        on ? "bg-[#13181b]" : "bg-[#13181b]/[0.12]"
-      } ${className}`}
+      style={{ "--speed": `${speed}ms`, ...style } as React.CSSProperties}
+      className={`group inline-flex h-7 w-[46px] shrink-0 cursor-pointer touch-manipulation items-center rounded-full bg-[#13181b]/20 p-[3px] outline-offset-2 transition-colors duration-(--speed) ease-out focus-visible:outline-2 focus-visible:outline-current/40 aria-checked:bg-[#13181b] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white/20 dark:aria-checked:bg-white ${className}`}
+      {...props}
     >
-      <motion.span
-        aria-hidden
-        className="block rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.18)]"
-        style={{ x, width, height: thumb }}
-      />
+      {/* Pressed, the thumb widens toward where it's going: checked, it starts 4px earlier to stay against its edge. */}
+      <span className="h-[22px] w-[22px] rounded-full bg-white shadow-[0_1px_3px_rgb(19_24_27/0.3)] transition-[translate,width,background-color] duration-(--speed) ease-[cubic-bezier(0.23,1,0.32,1)] group-enabled:group-active:w-[26px] group-aria-checked:translate-x-[18px] group-enabled:group-active:group-aria-checked:translate-x-[14px] motion-reduce:transition-colors dark:group-aria-checked:bg-[#13181b]" />
     </button>
   );
 }

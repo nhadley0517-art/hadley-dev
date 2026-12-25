@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef } from "react";
 import type { DemoProps } from "@/demos";
 import { SideNav } from "@/registry/hadley/side-nav";
+import { hover, tap, useAutoplay, useDemoMode, wait } from "./_press";
 import { icons } from "./icons";
 
 const items = [
@@ -15,34 +16,38 @@ const items = [
 ];
 
 export default function Demo({ values: v }: DemoProps) {
-  const [shut, setShut] = useState(v.collapsed as boolean);
-  const [hands, setHands] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const mode = useDemoMode();
 
-  // The Collapsed control wins over autoplay.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setShut(v.collapsed as boolean);
-  }, [v.collapsed]);
-
-  // Folds and unfolds on its own until someone reaches in.
-  useEffect(() => {
-    if (hands) return;
-    const id = setInterval(() => setShut((s) => !s), 2600);
-    return () => clearInterval(id);
-  }, [hands]);
+  // Goes to a page, folds, looks along the icons, and opens again.
+  useAutoplay(async (alive) => {
+    const links = root.current!.querySelectorAll("a");
+    const toggle = root.current!.querySelector("button");
+    await wait(1200);
+    if (!alive()) return;
+    await tap(links[2]);
+    await wait(900);
+    if (!alive()) return;
+    await tap(toggle);
+    await wait(700);
+    for (const i of [1, 2, 3, 4]) {
+      if (!alive()) return;
+      hover(links[i], true, i > 1 ? links[i - 1] : null);
+      await wait(650);
+    }
+    if (!alive()) return;
+    hover(links[4], false, root.current);
+    await wait(500);
+    if (!alive()) return;
+    await tap(toggle);
+    await wait(900);
+    if (alive()) await tap(links[0]);
+  });
 
   return (
-    // A fixed stage with the nav centered in it, so it stays centered and grows evenly both ways.
-    <div className="flex w-[300px] justify-center" onPointerDownCapture={() => setHands(true)} onKeyDownCapture={() => setHands(true)}>
-      <SideNav
-        title="Hadley"
-        items={items}
-        collapsed={shut}
-        onCollapsedChange={setShut}
-        grain={v.grain as number}
-        tone={v.tone as "light" | "dark"}
-        stroke={v.stroke as boolean}
-      />
+    // A fixed width with the nav centered in it, wide enough for the name tags beside it when it's folded.
+    <div ref={root} className="flex w-[300px] justify-center py-6">
+      <SideNav aria-label="Workspace" items={items} grain={v.grain as number} shortcut={mode === "hands" && "["} />
     </div>
   );
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { demos, type Values } from "@/demos";
-import { catalogueNo, getEntry } from "@/lib/components";
+import { catalogueNo, getEntry, type SourceFile } from "@/lib/components";
 import { searchFor } from "@/lib/params";
 import { ControlRow } from "./controls";
 import { Fit } from "./fit";
@@ -12,22 +13,59 @@ import { Present } from "./present";
 const out = { duration: 0.42, ease: [0.16, 1, 0.3, 1] } as const;
 const ui = { duration: 0.2, ease: [0.2, 0, 0, 1] } as const;
 
-const origin = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hadley.dev";
+const origin = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hadley-dev.vercel.app";
+
+/**
+ * Changes the theme by pouring it over the stage from the switch you pressed. The browser holds a
+ * picture of the old stage underneath while the new one, live, opens over it in a growing circle,
+ * so the background and the piece change together, exactly at the edge.
+ */
+function pour(stage: HTMLElement | null, change: () => void) {
+  if (!stage || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  const s = stage.getBoundingClientRect();
+  // The option not picked yet is the one being pressed. (iPhones don't focus a tapped button.)
+  const f = (document.querySelector("[data-control=tone] [aria-checked=false]") ?? stage).getBoundingClientRect();
+  // The nearest point on the stage to the switch.
+  const x = Math.min(s.width, Math.max(0, f.left + f.width / 2 - s.left));
+  const y = Math.min(s.height, Math.max(0, f.top + f.height / 2 - s.top));
+  // A little past the far corner, so the slow end of the ease happens out of sight.
+  const reach = 1.2 * Math.hypot(Math.max(x, s.width - x), Math.max(y, s.height - y));
+
+  const root = document.documentElement;
+  root.dataset.pouring = "";
+  const transition = document.startViewTransition(() => flushSync(change));
+  transition.ready
+    .then(() =>
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+        { duration: 620, easing: "cubic-bezier(0.3, 0.6, 0.2, 1)", fill: "both", pseudoElement: "::view-transition-new(stage)" },
+      ),
+    )
+    // Pressed again before it finished: the next one takes over.
+    .catch(() => {});
+  const last = (pouring = transition);
+  transition.finished.finally(() => {
+    if (pouring === last) delete root.dataset.pouring;
+  });
+}
+let pouring: ViewTransition | null = null;
 
 type DetailProps = {
   slug: string;
   values: Values;
   onValues: (v: Values) => void;
-  source: string;
+  files: SourceFile[];
   onClose: () => void;
   onStep: (dir: 1 | -1) => void;
 };
 
-export function Detail({ slug, values, onValues, source, onClose, onStep }: DetailProps) {
+export function Detail({ slug, values, onValues, files, onClose, onStep }: DetailProps) {
   const entry = getEntry(slug)!;
   const def = demos[slug];
   const [view, setView] = useState<"preview" | "code">("preview");
   const [run, setRun] = useState(0);
+  const page = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const [presenting, setPresenting] = useState(false);
   const presentingRef = useRef(false);
   useEffect(() => {
@@ -37,8 +75,9 @@ export function Detail({ slug, values, onValues, source, onClose, onStep }: Deta
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Demo mode owns the keyboard while it's open.
-      if (presentingRef.current) return;
-      const typing = (e.target as HTMLElement)?.closest("input, textarea, [role=slider]");
+      if (presentingRef.current || e.defaultPrevented) return;
+      // The piece on stage keeps its own arrow keys.
+      const typing = (e.target as HTMLElement)?.closest("input, textarea, [role=slider], [data-demo]");
       if (e.key === "Escape") onClose();
       else if (!typing && e.key === "ArrowRight") onStep(1);
       else if (!typing && e.key === "ArrowLeft") onStep(-1);
@@ -54,14 +93,27 @@ export function Detail({ slug, values, onValues, source, onClose, onStep }: Deta
 
   const install = `npx shadcn@latest add ${origin}/r/${slug}.json`;
   const Demo = def.Component;
+  const dark = values.tone === "dark";
+  const stopPresenting = useCallback(() => setPresenting(false), []);
+  const look = (v: "preview" | "code") => {
+    setView(v);
+    page.current?.scrollTo(0, 0);
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal aria-label={entry.name}>
+    // On a phone the whole view scrolls as one page. From md up it's a fixed stage with a panel beside it.
+    <div
+      ref={page}
+      className={`fixed inset-0 z-50 flex overscroll-contain p-2 md:items-center md:justify-center md:overflow-hidden md:p-6 ${presenting ? "overflow-hidden" : "overflow-y-auto"}`}
+      role="dialog"
+      aria-modal
+      aria-label={entry.name}
+    >
       <AnimatePresence>
-        {presenting && <Present key="present" slug={slug} values={values} onClose={() => setPresenting(false)} />}
+        {presenting && <Present key="present" slug={slug} values={values} onClose={stopPresenting} />}
       </AnimatePresence>
       <motion.div
-        className="absolute inset-0 bg-canvas/75 backdrop-blur-2xl"
+        className="fixed inset-0 bg-canvas md:bg-canvas/75 md:backdrop-blur-2xl"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -69,37 +121,56 @@ export function Detail({ slug, values, onValues, source, onClose, onStep }: Deta
         onClick={onClose}
       />
 
-      <div className="relative flex h-full max-h-[720px] w-full max-w-[1160px] flex-col gap-3 md:flex-row">
-        {/* Stage */}
+      <div className="relative flex h-max w-full flex-col gap-2 md:h-full md:max-h-[720px] md:max-w-[1160px] md:flex-row md:gap-3">
+        {/* Stage. The corners belong to this frame, not to what's inside, so a theme pour can't leave its edge behind. */}
         <motion.section
-          className="relative min-h-[360px] flex-1 overflow-hidden rounded-[28px] bg-tile"
+          className="flex min-h-[340px] shrink-0 overflow-clip rounded-[28px] md:min-h-0 md:flex-1"
           initial={{ opacity: 0, y: 14, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 8, scale: 0.99, transition: ui }}
           transition={out}
         >
-          <div className="absolute inset-x-4 top-4 z-10 flex items-center justify-between">
-            <ViewSwitch view={view} onChange={setView} />
-            <div className="flex items-center gap-2">
+          <div ref={stage} data-stage className={`relative min-w-0 flex-1 overflow-clip bg-tile pt-4 ${dark ? "theme-dark" : ""}`}>
+          {/* No height of its own, so it floats over the piece. On a phone it stays put while the code scrolls under it. */}
+          <div
+            className={`pointer-events-none z-10 mx-4 flex h-0 items-start justify-between *:pointer-events-auto ${
+              view === "code" ? "sticky top-4 before:absolute before:-inset-x-4 before:-top-6 before:-z-10 before:h-[74px] before:bg-tile md:before:hidden" : "relative"
+            }`}
+          >
+            <ViewSwitch view={view} onChange={look} />
+            <div className="flex items-center gap-1.5 md:gap-2">
             <button
               type="button"
               onClick={() => setPresenting(true)}
-              className="flex h-[38px] items-center gap-1.5 rounded-full bg-white pl-3 pr-3.5 text-[12.5px] text-ink-2 transition-colors hover:text-ink focus-visible:shadow-focus"
+              aria-label="Demo"
+              className="flex h-[38px] min-w-[38px] max-[359px]:hidden items-center justify-center gap-1.5 rounded-full bg-surface text-[12.5px] md:pl-3 md:pr-3.5 text-ink-2 transition-colors hover:text-ink focus-visible:shadow-focus"
             >
               <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" />
               </svg>
-              Demo
+              <span className="hidden md:inline">Demo</span>
             </button>
-            <div className="flex items-center rounded-full bg-white p-[3px]">
+            <div className="flex items-center rounded-full bg-surface p-[3px]">
               <IconButton label="Previous piece" onClick={() => onStep(-1)}>
                 <path d="M9.5 4 5.5 8l4 4" />
               </IconButton>
-              <span className="w-11 text-center font-mono text-[11px] tabular-nums text-ink-3">
+              <span className="hidden w-11 text-center font-mono text-[11px] tabular-nums text-ink-3 md:block">
                 {catalogueNo(entry.no)}
               </span>
               <IconButton label="Next piece" onClick={() => onStep(1)}>
                 <path d="M6.5 4l4 4-4 4" />
+              </IconButton>
+            </div>
+            {view === "preview" && (
+              <div className="rounded-full bg-surface p-[3px] md:hidden">
+                <IconButton label="Reset" onClick={() => setRun((r) => r + 1)}>
+                  <ResetIcon turns={run} />
+                </IconButton>
+              </div>
+            )}
+            <div className="rounded-full bg-surface p-[3px] md:hidden">
+              <IconButton label="Close" onClick={onClose}>
+                <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
               </IconButton>
             </div>
             </div>
@@ -109,62 +180,64 @@ export function Detail({ slug, values, onValues, source, onClose, onStep }: Deta
             {view === "preview" ? (
               <motion.div
                 key="preview"
-                className="relative h-full"
+                className={`relative mb-6 mt-14 md:absolute md:inset-x-0 md:bottom-4 md:top-[62px] md:m-0 ${dark ? "dark text-white" : ""}`}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={ui}
               >
-                <Fit margin={0.86}>
-                  <Demo key={`${slug}-${run}`} values={values} />
-                </Fit>
+                {/* Demo mode shows its own copy, so this one steps out while that's up. */}
+                {!presenting && (
+                  <Fit key={slug} margin={0.92} phone="grow">
+                    <Demo key={`${slug}-${run}`} values={values} />
+                  </Fit>
+                )}
               </motion.div>
             ) : (
               <motion.div
                 key="code"
-                className="h-full overflow-auto px-6 pb-8 pt-20 font-mono text-[12px] leading-[1.75]"
+                className="px-4 pb-1 pt-16 font-mono text-[12px] leading-[1.75] md:absolute md:inset-0 md:overflow-auto md:px-6 md:pb-8 md:pt-20"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={ui}
               >
-                <CodeBlock label="Install" code={install} />
-                <CodeBlock label="Usage" code={def.usage(values)} />
-                <CodeBlock label={`${slug}.tsx`} code={source} />
+                <CodeBlock
+                  label="1. Set up shadcn, once per project"
+                  note="Needs React and Tailwind v4, like a new Next.js app. Already have a components.json? Skip this."
+                  code="npx shadcn@latest init"
+                />
+                <CodeBlock
+                  label="2. Add the component"
+                  note={`Copies the code into components/hadley and installs ${files.some((f) => f.code.includes('"motion/react"')) ? "motion" : "whatever it needs"}. It's yours to edit.`}
+                  code={install}
+                />
+                <CodeBlock label="3. Use it" code={`import { ${entry.exportName} } from "@/components/hadley/${slug}";\n\n${def.usage(values)}`} />
+                {files.map((f) => (
+                  <CodeBlock key={f.name} label={f.name} note={`${f.code.trimEnd().split("\n").length} lines`} code={f.code} />
+                ))}
               </motion.div>
             )}
           </AnimatePresence>
 
           {view === "preview" && (
-            <>
               <button
                 type="button"
                 onClick={() => setRun((r) => r + 1)}
-                aria-label="Replay"
-                className="absolute bottom-4 right-4 grid size-9 place-items-center rounded-full bg-white text-ink-2 transition-[color,transform] duration-150 hover:text-ink active:scale-90 focus-visible:shadow-focus"
+                aria-label="Reset"
+                className="absolute bottom-4 right-4 hidden size-9 md:grid place-items-center rounded-full bg-surface text-ink-2 transition-[color,transform] duration-150 hover:text-ink active:scale-90 focus-visible:shadow-focus"
               >
-                <motion.svg
-                  viewBox="0 0 16 16"
-                  className="size-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  animate={{ rotate: run * -360 }}
-                  transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                >
-                  <path d="M2.75 8a5.25 5.25 0 1 0 1.54-3.71" />
-                  <path d="M2.5 2.5v2.25h2.25" />
-                </motion.svg>
+                <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+                  <ResetIcon turns={run} />
+                </svg>
               </button>
-            </>
           )}
+          </div>
         </motion.section>
 
         {/* Panel */}
         <motion.aside
-          className="flex w-full shrink-0 flex-col overflow-y-auto rounded-[28px] bg-tile p-5 md:w-[300px]"
+          className="flex w-full shrink-0 flex-col rounded-[28px] bg-tile p-5 md:w-[300px] md:overflow-y-auto"
           initial={{ opacity: 0, y: 14, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 8, scale: 0.99, transition: ui }}
@@ -175,7 +248,7 @@ export function Detail({ slug, values, onValues, source, onClose, onStep }: Deta
               <h2 className="text-[15px] font-medium leading-6 tracking-[-0.01em]">{entry.name}</h2>
               <p className="text-[12.5px] text-ink-3">{entry.room}</p>
             </div>
-            <div className="-mr-1.5 -mt-1">
+            <div className="-mr-1.5 -mt-1 hidden md:block">
               <IconButton label="Close" onClick={onClose}>
                 <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
               </IconButton>
@@ -193,7 +266,11 @@ export function Detail({ slug, values, onValues, source, onClose, onStep }: Deta
                 id={slug}
                 control={c}
                 value={values[c.key]}
-                onChange={(v) => onValues({ ...values, [c.key]: v })}
+                onChange={(v) => {
+                  const change = () => onValues({ ...values, [c.key]: v });
+                  if (c.key === "tone") pour(stage.current, change);
+                  else change();
+                }}
               />
             ))}
           </div>
@@ -227,7 +304,7 @@ function ViewSwitch({ view, onChange }: { view: "preview" | "code"; onChange: (v
     { value: "code" as const, label: "Code", d: "M5.5 5 2.5 8l3 3M10.5 5l3 3-3 3" },
   ];
   return (
-    <div className="inline-flex rounded-full bg-white p-[3px]" role="tablist">
+    <div className="inline-flex rounded-full bg-surface p-[3px]" role="tablist">
       {items.map((i) => {
         const on = view === i.value;
         return (
@@ -239,7 +316,7 @@ function ViewSwitch({ view, onChange }: { view: "preview" | "code"; onChange: (v
             aria-label={i.label}
             onClick={() => onChange(i.value)}
             className={`relative grid h-8 w-10 place-items-center rounded-full transition-colors duration-200 focus-visible:shadow-focus ${
-              on ? "text-white" : "text-ink-3 hover:text-ink"
+              on ? "text-canvas" : "text-ink-3 hover:text-ink"
             }`}
           >
             {on && (
@@ -256,6 +333,16 @@ function ViewSwitch({ view, onChange }: { view: "preview" | "code"; onChange: (v
         );
       })}
     </div>
+  );
+}
+
+/** Turns once each time you reset. */
+function ResetIcon({ turns }: { turns: number }) {
+  return (
+    <motion.g style={{ transformBox: "view-box", transformOrigin: "center" }} initial={false} animate={{ rotate: turns * -360 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
+      <path d="M2.75 8a5.25 5.25 0 1 0 1.54-3.71" />
+      <path d="M2.5 2.5v2.25h2.25" />
+    </motion.g>
   );
 }
 
@@ -305,7 +392,7 @@ function ActionButton({
         } catch {}
       }}
       className={`flex h-10 items-center justify-center gap-2 rounded-full text-[13px] transition-[background-color,transform] duration-150 active:scale-[0.98] focus-visible:shadow-focus ${
-        variant === "primary" ? "bg-ink text-white hover:bg-ink/85" : "bg-white text-ink hover:bg-white/70"
+        variant === "primary" ? "bg-ink text-canvas hover:bg-ink/85" : "bg-surface text-ink hover:bg-surface/70"
       }`}
     >
       <span className="relative grid overflow-hidden">
@@ -331,14 +418,17 @@ function ActionButton({
   );
 }
 
-function CodeBlock({ label, code }: { label: string; code: string }) {
+function CodeBlock({ label, note, code }: { label: string; note?: string; code: string }) {
   return (
     <section className="mb-8">
-      <div className="mb-2 flex items-center justify-between font-sans text-[12px] text-ink-3">
-        <span>{label}</span>
+      <div className="mb-2 flex items-start justify-between gap-6 font-sans text-[12px] leading-[1.5] text-ink-3">
+        <span>
+          <span className="text-ink">{label}</span>
+          {note && <span className="block">{note}</span>}
+        </span>
         <CopySmall text={code} />
       </div>
-      <pre className="overflow-x-auto rounded-[16px] bg-white p-4 text-ink/80">
+      <pre className="overflow-x-auto rounded-[16px] bg-surface p-4 text-ink/80">
         <code>{code}</code>
       </pre>
     </section>

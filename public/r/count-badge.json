@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "count-badge",
+  "title": "Count Badge",
+  "description": "A count whose digits roll to the new number, and only the ones that changed.",
+  "dependencies": [
+    "motion"
+  ],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "src/registry/hadley/count-badge.tsx",
+      "content": "\"use client\";\n\nimport { AnimatePresence, motion, useReducedMotion } from \"motion/react\";\nimport { useState } from \"react\";\n\nconst roll = {\n  from: (up: boolean) => ({ y: up ? \"100%\" : \"-100%\" }),\n  rest: { y: 0 },\n  to: (up: boolean) => ({ y: up ? \"-100%\" : \"100%\" }),\n};\n\nexport type CountBadgeProps = {\n  count: number;\n  /** Past this it reads \"99+\". */\n  max?: number;\n  /** What it counts for, usually an icon button. The badge sits on its top-right corner. */\n  children?: React.ReactNode;\n  /** The count in words, for screen readers. */\n  label?: (count: number) => string;\n  /** \"signal\" when the count needs you, \"quiet\" when it's just a number. */\n  kind?: \"signal\" | \"quiet\";\n  /** How long a digit takes to roll, in ms. */\n  speed?: number;\n  className?: string;\n};\n\n/** A count on the corner of an icon. Only the digits that changed roll: up when it grows, down when it shrinks. */\nexport function CountBadge({ count, max = 99, children, label = (n) => `${n} new`, kind = \"signal\", speed = 260, className = \"\" }: CountBadgeProps) {\n  const [last, setLast] = useState({ count, up: true });\n  if (count !== last.count) setLast({ count, up: count > last.count });\n  const { up } = last;\n  const transition = { duration: useReducedMotion() ? 0 : speed / 1000, ease: [0.23, 1, 0.32, 1] as const };\n  const digits = [...String(Math.min(count, max))];\n\n  return (\n    <span className={`relative inline-flex ${className}`}>\n      {children}\n      <span role=\"status\" className=\"sr-only\">\n        {count > 0 && label(count)}\n      </span>\n      <AnimatePresence initial={false}>\n        {count > 0 && (\n          <motion.span\n            aria-hidden\n            className={`pointer-events-none flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px] text-[11px] font-semibold leading-[13px] tabular-nums ${children ? \"absolute -right-1.5 -top-1.5\" : \"\"} ${kind === \"quiet\" ? \"bg-[#13181b] text-white dark:bg-white dark:text-[#13181b]\" : \"bg-[var(--signal,#e4572e)] text-white\"}`}\n            initial={{ scale: 0.4, opacity: 0 }}\n            animate={{ scale: 1, opacity: 1 }}\n            exit={{ scale: 0.4, opacity: 0 }}\n            transition={transition}\n          >\n            <span className=\"flex h-[13px] overflow-hidden\">\n              {digits.map((digit, i) => (\n                // Keyed by place from the right, so the ones stay the ones when a tens digit appears.\n                <span key={digits.length - i} className=\"relative\">\n                  <AnimatePresence initial={false} mode=\"popLayout\" custom={up}>\n                    <motion.span key={digit} custom={up} variants={roll} initial=\"from\" animate=\"rest\" exit=\"to\" transition={transition} className=\"block\">\n                      {digit}\n                    </motion.span>\n                  </AnimatePresence>\n                </span>\n              ))}\n              {count > max && \"+\"}\n            </span>\n          </motion.span>\n        )}\n      </AnimatePresence>\n    </span>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "components/hadley/count-badge.tsx"
+    }
+  ],
+  "type": "registry:component"
+}

@@ -18,7 +18,7 @@ export function Choice({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="inline-flex rounded-full bg-white p-[3px]" role="radiogroup">
+    <div className="inline-flex rounded-full bg-surface p-[3px]" role="radiogroup">
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -28,8 +28,8 @@ export function Choice({
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={`relative h-7 min-w-11 rounded-full px-3 text-[12px] transition-colors duration-200 ease-ui focus-visible:shadow-focus ${
-              on ? "text-white" : "text-ink-3 hover:text-ink"
+            className={`relative h-7 min-w-11 rounded-full pointer-coarse:h-9 px-3 text-[12px] transition-colors duration-200 ease-ui focus-visible:shadow-focus ${
+              on ? "text-canvas" : "text-ink-3 hover:text-ink"
             }`}
           >
             {on && (
@@ -66,6 +66,8 @@ export function BarSlider({
   onChange: (v: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  /** Where a finger landed, until we know it's sliding this and not scrolling the page. */
+  const landed = useRef<{ x: number; y: number } | null>(null);
   const ratio = (value - min) / (max - min);
 
   function fromPointer(clientX: number) {
@@ -87,10 +89,19 @@ export function BarSlider({
       aria-valuetext={format(value)}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
-        fromPointer(e.clientX);
+        if (e.pointerType === "touch") landed.current = { x: e.clientX, y: e.clientY };
+        else fromPointer(e.clientX);
       }}
+      onClick={(e) => fromPointer(e.clientX)}
       onPointerMove={(e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) fromPointer(e.clientX);
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        const from = landed.current;
+        if (from) {
+          const across = Math.abs(e.clientX - from.x);
+          if (across < 6 || across < Math.abs(e.clientY - from.y)) return;
+          landed.current = null;
+        }
+        fromPointer(e.clientX);
       }}
       onKeyDown={(e) => {
         const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
@@ -103,7 +114,7 @@ export function BarSlider({
       style={{
         backgroundImage: `linear-gradient(90deg, rgb(19 24 27 / 0.07) ${ratio * 100}%, transparent ${ratio * 100}%)`,
       }}
-      className="group relative flex h-10 cursor-ew-resize touch-none select-none items-center rounded-[12px] bg-white px-3.5 text-[12.5px] outline-none focus-visible:shadow-focus"
+      className="group relative flex h-10 cursor-ew-resize touch-pan-y select-none items-center rounded-[12px] bg-surface px-3.5 text-[12.5px] outline-none focus-visible:shadow-focus"
     >
       <span className="relative text-ink-2">{label}</span>
       <span className="relative ml-auto tabular-nums text-ink">{format(value)}</span>
@@ -136,7 +147,7 @@ export function ControlRow({
     );
   }
   return (
-    <div className="flex h-10 items-center justify-between">
+    <div data-control={control.key} className="flex h-10 items-center justify-between pointer-coarse:h-11">
       <span className="text-[12.5px] text-ink-2">{control.label}</span>
       {control.type === "segment" ? (
         <Choice id={`${id}-${control.key}`} options={control.options} value={value as string} onChange={onChange} />

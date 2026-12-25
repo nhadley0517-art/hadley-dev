@@ -1,5 +1,28 @@
 @import "tailwindcss";
 
+/* Dark is a class, as shadcn sets it up, so one stage can go dark while the site stays light. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Site only: scripted presses and hovers in the gallery can't trigger the real :active and :hover, so they set these. */
+@custom-variant active {
+  &:active {
+    @slot;
+  }
+  &[data-pressed] {
+    @slot;
+  }
+}
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  &[data-hovered] {
+    @slot;
+  }
+}
+
 /*
   hadley.dev — style tokens (light only)
 
@@ -44,6 +67,60 @@
 }
 
 
+/* Changing the theme pours it over the stage; the rest of the page holds still. See pour() in detail.tsx. */
+[data-pouring] [data-stage] {
+  view-transition-name: stage;
+}
+/* The pour is the transition, so nothing inside fades on its own. */
+[data-pouring] [data-stage] * {
+  transition: none !important;
+}
+::view-transition {
+  pointer-events: none;
+}
+/* Both pictures are square and share one rounded edge, so the old theme never shows around the new one. */
+::view-transition-group(stage) {
+  overflow: clip;
+  border-radius: 28px;
+}
+::view-transition-group(stage),
+::view-transition-old(stage),
+::view-transition-new(stage),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  display: none;
+}
+
+/* On a phone, a piece gets as wide as the screen allows instead of shrinking. See fit.tsx. */
+[data-phone] > *,
+[data-phone] > * > * {
+  max-width: 100%;
+}
+/* The stage already keeps a margin there, so a demo's own side padding would only waste width. */
+[data-phone] > .p-6 {
+  padding-inline: 0;
+}
+
+/* Only the stage goes dark with the Theme control. The panel and the site stay light. */
+.theme-dark {
+  --canvas: #000000;
+  --tile: #0b0e10;
+  --surface: #1b2125;
+  --ink: #ffffff;
+  --ink-2: rgb(255 255 255 / 0.65);
+  --ink-3: rgb(255 255 255 / 0.45);
+  --ink-4: rgb(255 255 255 / 0.25);
+  --hairline: rgb(255 255 255 / 0.08);
+  --fill: rgb(255 255 255 / 0.06);
+  --fill-2: rgb(255 255 255 / 0.1);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-tile: var(--tile);
@@ -74,6 +151,27 @@
 html {
   background: var(--canvas);
   color-scheme: light;
+  /* Pieces show their own press, so no gray flash on tap. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tapping twice quickly presses twice, instead of zooming the page. Pinching still zooms. In base, so a grip's own touch-none wins. */
+@layer base {
+  button,
+  a,
+  label,
+  [role="button"],
+  [data-demo] {
+    touch-action: manipulation;
+  }
+}
+@media (pointer: coarse) {
+  /* Holding a finger on a piece holds the piece, instead of selecting its text. */
+  [data-demo] :not(input, textarea) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
 }
 
 body {
@@ -92,8 +190,11 @@ body {
   color: var(--canvas);
 }
 
-:focus-visible {
-  outline: none;
+/* In the base layer, so a component's own focus ring still wins. */
+@layer base {
+  :focus-visible {
+    outline: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "skeleton-list",
+  "title": "Skeleton List",
+  "description": "Placeholder rows shaped like the real ones, so nothing moves when the content lands.",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "src/registry/hadley/skeleton-list.tsx",
+      "content": "export type SkeletonRow = { id: string; title: string; meta?: string; initials?: string };\n\ntype SkeletonListProps = React.ComponentProps<\"div\"> & {\n  /** The rows, once they've arrived. Leave undefined while loading. */\n  items?: SkeletonRow[];\n  /** How many placeholders to show while loading. */\n  rows?: number;\n};\n\n/** Title and meta lengths, varied so the placeholders don't look stamped. */\nconst bones = [\n  [\"w-3/5\", \"w-1/4\"],\n  [\"w-2/5\", \"w-1/3\"],\n  [\"w-2/3\", \"w-1/5\"],\n  [\"w-1/2\", \"w-2/5\"],\n];\n\n/** Placeholders shaped like the real rows, so nothing moves when the content lands on them. */\nexport function SkeletonList({ items, rows = 4, className = \"\", ...props }: SkeletonListProps) {\n  const list: (SkeletonRow | undefined)[] = items ?? Array.from({ length: rows });\n\n  return (\n    <div className={`w-[360px] max-w-full text-[#13181b] dark:text-white ${className}`} aria-busy={!items} {...props}>\n      <p className=\"sr-only\" role=\"status\">\n        {items ? `${items.length} loaded` : \"Loading\"}\n      </p>\n      <ul>\n        {list.map((item, i) => {\n          const [title, meta] = bones[i % bones.length];\n          return (\n            // Keyed by place, so each row's content lands on its own placeholder.\n            <li key={i} className=\"relative h-14\">\n              <div className={`absolute inset-0 transition-opacity duration-200 motion-reduce:transition-none ${item ? \"opacity-0\" : \"\"}`} style={{ transitionDelay: item && `${i * 50}ms` }} aria-hidden>\n                <div className={`flex h-full items-center gap-3 ${item ? \"\" : \"animate-pulse motion-reduce:animate-none\"}`} style={{ animationDelay: `${i * 150}ms` }}>\n                  <span className=\"size-9 shrink-0 rounded-full bg-current/10\" />\n                  <span className=\"flex flex-1 flex-col gap-2.5\">\n                    <span className={`h-2.5 rounded-full bg-current/10 ${title}`} />\n                    <span className={`h-2 rounded-full bg-current/10 ${meta}`} />\n                  </span>\n                </div>\n              </div>\n              {item && (\n                <div className=\"relative flex h-full items-center gap-3 transition duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] starting:-translate-y-1 starting:opacity-0 motion-reduce:transition-none\" style={{ transitionDelay: `${i * 50}ms` }}>\n                  <span className=\"grid size-9 shrink-0 place-items-center rounded-full bg-current/10 text-[12px] font-medium\" aria-hidden>\n                    {item.initials ?? item.title[0]}\n                  </span>\n                  <span className=\"min-w-0 flex-1\">\n                    <span className=\"block truncate text-[13.5px] font-medium\">{item.title}</span>\n                    {item.meta && <span className=\"block truncate text-[12.5px] opacity-50\">{item.meta}</span>}\n                  </span>\n                </div>\n              )}\n            </li>\n          );\n        })}\n      </ul>\n    </div>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "components/hadley/skeleton-list.tsx"
+    }
+  ],
+  "type": "registry:component"
+}
