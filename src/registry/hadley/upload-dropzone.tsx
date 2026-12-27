@@ -46,9 +46,9 @@ export function UploadDropzone({ files, onFiles, onRemove, onRetry, accept, hint
     <div className={`w-[380px] max-w-full text-[#13181b] dark:text-white ${className}`} {...props}>
       <div
         data-over={over || undefined}
-        className="group relative flex flex-col items-center gap-1 rounded-[20px] bg-white px-6 py-7 text-center transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-current/40 data-over:bg-[#e6e7e8] dark:bg-[#1b2125] dark:data-over:bg-[#262d32]"
+        className="group relative flex flex-col items-center gap-1 rounded-[20px] bg-white px-6 py-7 text-center transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-current/40 hover:bg-[#fafafa] data-over:bg-[#e6e7e8]! dark:bg-[#1b2125] dark:hover:bg-[#20272b] dark:data-over:bg-[#2a3137]!"
       >
-        <span className="mb-1.5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-over:-translate-y-1 group-data-over:scale-110 motion-reduce:transform-none" aria-hidden>
+        <span className="mb-1.5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-0.5 group-data-over:-translate-y-1 group-data-over:scale-110 motion-reduce:transform-none" aria-hidden>
           <Icon d="M8 11V3.5M4.75 6.5 8 3.25l3.25 3.25M3 12.75h10" />
         </span>
         <span className="text-[13.5px] font-medium">{over ? "Drop to upload" : "Drop files or click to choose"}</span>

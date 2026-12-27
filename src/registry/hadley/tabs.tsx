@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { Glide } from "./glide";
 
 export type Tab = {
   id: string;
@@ -28,6 +29,7 @@ export function Tabs({ tabs, value, defaultValue, onValueChange, speed = 240, cl
   const active = Math.max(0, tabs.findIndex((tab) => tab.id === (value ?? inner)));
   const row = useRef<HTMLDivElement>(null);
   const [ink, setInk] = useState<{ left: number; right: number }>();
+  const [over, setOver] = useState<HTMLElement | null>(null);
   const [more, setMore] = useState({ left: false, right: false });
 
   // Arrow keys snap; only the pointer gets the slide.
@@ -100,7 +102,8 @@ export function Tabs({ tabs, value, defaultValue, onValueChange, speed = 240, cl
           className="overflow-x-auto [scrollbar-width:none]"
           style={{ maskImage: `linear-gradient(to right, ${more.left ? "transparent" : "black"}, black 32px calc(100% - 32px), ${more.right ? "transparent" : "black"})` }}
         >
-          <div role="tablist" onKeyDown={onKeyDown} className="relative flex w-max min-w-full">
+          <div role="tablist" onKeyDown={onKeyDown} onPointerLeave={() => setOver(null)} className="relative flex w-max min-w-full pb-1.5">
+            <Glide at={over} radius={12} className="bg-current/6" />
             {tabs.map(({ id: key, label, count }, i) => (
               <button
                 key={key}
@@ -111,7 +114,8 @@ export function Tabs({ tabs, value, defaultValue, onValueChange, speed = 240, cl
                 aria-controls={i === active ? `${id}-panel-${key}` : undefined}
                 tabIndex={i === active ? 0 : -1}
                 onClick={(e) => pick(i, e.detail === 0)}
-                className="flex h-10 items-center gap-1.5 rounded-[12px] px-2.5 text-[13.5px] whitespace-nowrap opacity-55 -outline-offset-4 outline-current/40 transition-opacity duration-150 hover:opacity-80 focus-visible:outline-2 aria-selected:opacity-100"
+                onPointerEnter={(e) => e.pointerType !== "touch" && setOver(e.currentTarget)}
+                className="relative flex h-8.5 items-center gap-1.5 rounded-[12px] px-2.5 text-[13.5px] whitespace-nowrap opacity-55 -outline-offset-2 outline-current/40 transition-opacity duration-150 hover:opacity-100 focus-visible:outline-2 aria-selected:opacity-100"
               >
                 {label}
                 {count != null && <span className="rounded-full bg-current/10 px-1.5 text-[11px] tabular-nums">{count}</span>}

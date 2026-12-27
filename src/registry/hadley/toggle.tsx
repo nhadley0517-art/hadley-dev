@@ -27,7 +27,7 @@ export function Toggle({ checked, defaultChecked = false, onCheckedChange, speed
         onCheckedChange?.(!on);
       }}
       style={{ "--speed": `${speed}ms`, ...style } as React.CSSProperties}
-      className={`group inline-flex h-7 w-[46px] shrink-0 cursor-pointer touch-manipulation items-center rounded-full bg-[#13181b]/20 p-[3px] outline-offset-2 transition-colors duration-(--speed) ease-out focus-visible:outline-2 focus-visible:outline-current/40 aria-checked:bg-[#13181b] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white/20 dark:aria-checked:bg-white ${className}`}
+      className={`group inline-flex h-7 w-[46px] shrink-0 cursor-pointer touch-manipulation items-center rounded-full bg-[#13181b]/20 p-[3px] outline-offset-2 transition-colors duration-(--speed) ease-out enabled:not-aria-checked:hover:bg-[#13181b]/30 focus-visible:outline-2 focus-visible:outline-current/40 aria-checked:bg-[#13181b] enabled:aria-checked:hover:bg-[#30383d] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white/20 dark:enabled:not-aria-checked:hover:bg-white/30 dark:aria-checked:bg-white dark:enabled:aria-checked:hover:bg-[#dcdedf] ${className}`}
       {...props}
     >
       {/* Pressed, the thumb widens toward where it's going: checked, it starts 4px earlier to stay against its edge. */}

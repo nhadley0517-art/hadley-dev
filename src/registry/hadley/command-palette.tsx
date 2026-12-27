@@ -15,6 +15,8 @@ export type Command = {
   icon?: React.ReactNode;
   /** Shown on the right, like "⌘N". It doesn't bind the key. */
   shortcut?: string;
+  /** This is how things already are, so it gets a check. */
+  current?: boolean;
   /** Other words it should be found by. */
   keywords?: string[];
 };
@@ -81,8 +83,8 @@ export function CommandPalette({
   commands,
   open: openProp,
   onOpenChange,
-  trigger = "Search or run a command",
-  placeholder = "Type a command",
+  trigger = "Run a command",
+  placeholder = "Type what you want to do",
   shortcut = "k",
   container,
   speed = 200,
@@ -125,9 +127,12 @@ export function CommandPalette({
           aria-expanded={open}
           // A click made with Enter or Space has no detail.
           onClick={(e) => setOpen(true, e.detail === 0)}
-          className={`flex h-10 w-[260px] items-center gap-2.5 rounded-full bg-white px-4 text-[13px] text-[#13181b]/60 outline-offset-2 transition-colors hover:text-[#13181b] focus-visible:outline-2 focus-visible:outline-current/40 dark:bg-[#1b2125] dark:text-white/60 dark:hover:text-white ${className}`}
+          className={`flex h-10 w-[260px] items-center gap-2.5 rounded-full bg-white px-4 text-[13px] text-[#13181b]/60 outline-offset-2 transition duration-150 hover:bg-[#e9eaeb] hover:text-[#13181b] focus-visible:outline-2 focus-visible:outline-current/40 active:scale-[0.98] dark:bg-[#1b2125] dark:text-white/60 dark:hover:bg-[#2a3137] dark:hover:text-white ${className}`}
         >
-          <Magnifier />
+          {/* A bolt, not a magnifier: it does things, it doesn't look things up. */}
+          <svg viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" aria-hidden>
+            <path d="M9 1.75 3.25 9H7.5L7 14.25 12.75 7H8.5Z" />
+          </svg>
           <span className="flex-1 truncate text-left">{trigger}</span>
           {shortcut && (
             <kbd className={kbd}>
@@ -235,9 +240,8 @@ function Panel({ commands, placeholder, framed, speed, onClose }: { commands: Co
             onKeyDown={onKeyDown}
             className="h-full min-w-0 flex-1 bg-transparent text-[14px] outline-none pointer-coarse:text-[16px] placeholder:text-[#13181b]/45 dark:placeholder:text-white/45"
           />
-          <kbd className={kbd}>esc</kbd>
         </div>
-        <div ref={list} id={`${id}-list`} role="listbox" aria-label="Commands" className="relative max-h-[264px] overflow-y-auto overscroll-contain p-1.5 pt-0">
+        <div ref={list} id={`${id}-list`} role="listbox" aria-label="Commands" className="relative max-h-[264px] overflow-y-auto overscroll-contain p-1.5 pt-0 [scrollbar-width:none]">
           {rows.length > 0 && (
             <span
               aria-hidden
@@ -278,12 +282,29 @@ function Panel({ commands, placeholder, framed, speed, onClose }: { commands: Co
                       )
                     : command.label}
                 </span>
+                {command.current && (
+                  <svg viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Current">
+                    <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                  </svg>
+                )}
                 {command.shortcut && <kbd className={kbd}>{command.shortcut}</kbd>}
               </div>
             </div>
           ))}
           {!rows.length && <p className={`px-2.5 py-6 text-center ${muted}`}>Nothing matches “{text.trim()}”</p>}
         </div>
+        {/* How it works, in three keys. */}
+        <p aria-hidden className={`flex items-center gap-4 px-4 pb-3 pt-2 text-[11.5px] pointer-coarse:hidden ${muted}`}>
+          {["↑↓ choose", "↵ do it", "esc close"].map((tip) => {
+            const [key, ...does] = tip.split(" ");
+            return (
+              <span key={key} className="flex items-center gap-1.5">
+                <kbd className={kbd}>{key}</kbd>
+                {does.join(" ")}
+              </span>
+            );
+          })}
+        </p>
       </motion.div>
     </motion.div>
   );

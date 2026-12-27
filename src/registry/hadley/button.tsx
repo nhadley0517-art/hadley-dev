@@ -1,8 +1,8 @@
 const variants = {
-  ink: "bg-[#13181b] text-white hover:bg-[#262c30] dark:bg-white dark:text-[#13181b] dark:hover:bg-[#ececeb]",
-  paper: "bg-white text-[#13181b] hover:bg-[#fafafa] dark:bg-[#1b2125] dark:text-white dark:hover:bg-[#262d32]",
-  soft: "bg-[#13181b]/[0.07] text-[#13181b] hover:bg-[#13181b]/[0.1] dark:bg-white/[0.1] dark:text-white dark:hover:bg-white/[0.14]",
-  quiet: "text-[#13181b]/70 hover:bg-[#13181b]/[0.05] hover:text-[#13181b] dark:text-white/70 dark:hover:bg-white/[0.07] dark:hover:text-white",
+  ink: "bg-[#13181b] text-white hover:bg-[#30383d] dark:bg-white dark:text-[#13181b] dark:hover:bg-[#dcdedf]",
+  paper: "bg-white text-[#13181b] hover:bg-[#e9eaeb] dark:bg-[#1b2125] dark:text-white dark:hover:bg-[#2a3137]",
+  soft: "bg-[#13181b]/[0.07] text-[#13181b] hover:bg-[#13181b]/[0.12] dark:bg-white/[0.1] dark:text-white dark:hover:bg-white/[0.17]",
+  quiet: "text-[#13181b]/70 hover:bg-[#13181b]/[0.07] hover:text-[#13181b] dark:text-white/70 dark:hover:bg-white/[0.1] dark:hover:text-white",
 };
 
 const sizes = {

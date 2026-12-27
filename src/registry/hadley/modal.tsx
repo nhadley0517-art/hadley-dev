@@ -78,7 +78,7 @@ function Panel({ title, description, children, footer, speed = 280, container, c
   const to = useMotionValue("");
   const clipPath = useTransform(() => mix(from.get(), to.get())(progress.get()));
   const shape = useTransform(progress, [0, 0.15], [0, 1]);
-  const content = useTransform(progress, [0.9, 1], [0, 1]);
+  const content = useTransform(progress, [0.8, 0.98], [0, 1]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -145,8 +145,11 @@ function Panel({ title, description, children, footer, speed = 280, container, c
   return createPortal(
     <div ref={layer} onKeyDown={onKeyDown} className={`${container ? "absolute" : "fixed"} inset-0 z-50 ${present ? "" : "pointer-events-none"}`}>
       <motion.div aria-hidden className="absolute inset-0 bg-[#13181b]/20 dark:bg-black/50" style={{ opacity: progress }} onClick={() => onClose(false)} />
-      <motion.div aria-hidden className="pointer-events-none absolute inset-0 bg-white dark:bg-[#262d32]" style={{ clipPath, opacity: shape }} />
-      <div className="pointer-events-none absolute inset-0 grid place-items-center p-5">
+      {/* The shadow is on a wrapper, because the clip would cut it off. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 drop-shadow-[0_16px_24px_rgb(19_24_27/0.14)] dark:drop-shadow-none">
+        <motion.div className="absolute inset-0 bg-white dark:bg-[#262d32]" style={{ clipPath, opacity: shape }} />
+      </div>
+      <div className="pointer-events-none absolute inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center p-5">
         <motion.div
           ref={dialog}
           role="dialog"
@@ -155,9 +158,9 @@ function Panel({ title, description, children, footer, speed = 280, container, c
           aria-describedby={description && `${id}-description`}
           tabIndex={-1}
           style={{ opacity: content }}
-          className={`pointer-events-auto max-h-full w-full overflow-y-auto overscroll-contain rounded-[20px] p-6 text-[#13181b] outline-none dark:text-white ${className}`}
+          className={`pointer-events-auto relative flex max-h-full w-full flex-col rounded-[20px] p-6 text-[#13181b] outline-none dark:text-white ${className}`}
         >
-          <h2 id={`${id}-title`} className="text-[16px] font-medium tracking-[-0.01em]">
+          <h2 id={`${id}-title`} className="pr-9 text-[16px] font-medium tracking-[-0.01em]">
             {title}
           </h2>
           {description && (
@@ -165,8 +168,20 @@ function Panel({ title, description, children, footer, speed = 280, container, c
               {description}
             </p>
           )}
-          {children && <div className="mt-5">{children}</div>}
-          {footer && <div className="mt-6 flex items-center justify-end gap-2">{footer(() => onClose(false))}</div>}
+          {/* Long content scrolls here, between the title and the buttons. */}
+          {children && <div className="-mx-6 mt-5 min-h-0 overflow-y-auto overscroll-contain px-6">{children}</div>}
+          {footer && <div className="mt-6 flex shrink-0 items-center justify-end gap-2">{footer(() => onClose(false))}</div>}
+          {/* Last, so focus lands on the content first. */}
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={(e) => onClose(e.detail === 0)}
+            className="absolute right-4 top-4 grid size-8 place-items-center rounded-full text-current/50 transition duration-150 hover:bg-current/[0.08] hover:text-current focus-visible:outline-2 focus-visible:outline-current/40 active:scale-90"
+          >
+            <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden>
+              <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
+            </svg>
+          </button>
         </motion.div>
       </div>
     </div>,

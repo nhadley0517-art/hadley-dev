@@ -11,13 +11,15 @@ const PEEK = 9;
 /** How many show while stacked, and how many it keeps at once. */
 const STACKED = 3;
 const MOST = 4;
+/** How long it stays to say the action worked, in ms. */
+const DONE_MS = 1800;
 
 export type ToastItem = {
   id: string;
   title: string;
   message?: string;
-  /** One action, usually Undo. Taking it dismisses the toast. */
-  action?: { label: string; onClick: () => void };
+  /** One action, usually Undo. Give it `done`, like "Report is back", and the toast says so before it goes. */
+  action?: { label: string; done?: string; onClick: () => void };
   /** How long it stays, in ms. */
   duration?: number;
 };
@@ -76,14 +78,24 @@ function Toast({ item, depth, open, onDismiss }: { item: ToastItem; depth: numbe
   const { id, title, message, action, duration = 5000 } = item;
   const reduced = useReducedMotion();
   const [flung, setFlung] = useState(0);
+  const [acted, setActed] = useState(false);
   // The time left, from 1 to 0. Pausing stops it where it is.
   const left = useMotionValue(1);
 
   useEffect(() => {
+    if (acted) {
+      // The time that drained away pours back in, then it goes.
+      const refill = animate(left, 1, { duration: reduced ? 0 : 0.3, ease: [0.23, 1, 0.32, 1] });
+      const timer = setTimeout(() => onDismiss(id), DONE_MS);
+      return () => {
+        refill.stop();
+        clearTimeout(timer);
+      };
+    }
     if (open) return;
     const run = animate(left, 0, { duration: (left.get() * duration) / 1000, ease: "linear", onComplete: () => onDismiss(id) });
     return () => run.stop();
-  }, [open, left, duration, id, onDismiss]);
+  }, [acted, open, left, duration, id, onDismiss, reduced]);
 
   const behind = Math.min(depth, STACKED - 1);
   const place = open ? { y: -depth * (HEIGHT + GAP), scale: 1, opacity: 1 } : { y: -behind * PEEK, scale: 1 - behind * 0.05, opacity: depth < STACKED ? 1 : 0 };
@@ -93,6 +105,8 @@ function Toast({ item, depth, open, onDismiss }: { item: ToastItem; depth: numbe
     e.currentTarget.blur();
     onDismiss(id);
   }
+
+  const face = "col-start-1 row-start-1 min-w-0 self-center transition duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
 
   return (
     <motion.li
@@ -113,23 +127,50 @@ function Toast({ item, depth, open, onDismiss }: { item: ToastItem; depth: numbe
         onDismiss(id);
       }}
     >
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{title}</p>
-        {message && <p className="truncate text-[12.5px] text-current/60">{message}</p>}
+      {/* Both messages share one cell: what happened rolls away, and what the action did takes its place. */}
+      <div className="grid min-w-0 flex-1">
+        <div aria-hidden={acted} className={`${face} ${acted ? "-translate-y-3 opacity-0" : ""}`}>
+          <p className="truncate font-medium">{title}</p>
+          {message && <p className="truncate text-[12.5px] text-current/60">{message}</p>}
+        </div>
+        {action?.done && (
+          <p aria-hidden={!acted} className={`truncate font-medium ${face} ${acted ? "" : "translate-y-3 opacity-0"}`}>
+            {action.done}
+          </p>
+        )}
       </div>
       {action && (
-        <button
-          type="button"
-          onClick={(e) => {
-            action.onClick();
-            close(e);
-          }}
-          className="h-8 shrink-0 rounded-full bg-current/[0.07] px-3 text-[12.5px] font-medium transition hover:bg-current/[0.12] focus-visible:outline-2 focus-visible:outline-current/40 active:scale-[0.97]"
-        >
-          {action.label}
-        </button>
+        <span className="grid shrink-0 place-items-center">
+          <button
+            type="button"
+            inert={acted}
+            onClick={(e) => {
+              action.onClick();
+              if (!action.done) return close(e);
+              e.currentTarget.blur();
+              setActed(true);
+            }}
+            className={`col-start-1 row-start-1 h-8 rounded-full bg-current/[0.07] px-3 text-[12.5px] font-medium transition duration-150 hover:bg-current/[0.14] focus-visible:outline-2 focus-visible:outline-current/40 active:scale-[0.97] ${acted ? "scale-90 opacity-0" : ""}`}
+          >
+            {action.label}
+          </button>
+          <svg viewBox="0 0 16 16" className="pointer-events-none col-start-1 row-start-1 size-4" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path
+              d="M3.5 8.5 6.5 11.5 12.5 4.5"
+              pathLength={1}
+              strokeDasharray={1}
+              strokeDashoffset={acted ? 0 : 1}
+              className={acted ? "transition-[stroke-dashoffset] delay-100 duration-250 ease-out motion-reduce:transition-none" : "opacity-0"}
+            />
+          </svg>
+        </span>
       )}
-      <button type="button" aria-label={`Dismiss: ${title}`} onClick={close} className="grid size-7 shrink-0 place-items-center rounded-full text-current/50 transition-colors hover:text-current focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current/40">
+      <button
+        type="button"
+        aria-label={`Dismiss: ${title}`}
+        onClick={close}
+        className="grid size-7 shrink-0 place-items-center rounded-full text-current/50 transition duration-150 hover:bg-current/[0.08] hover:text-current focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current/40 active:scale-90"
+      >
         <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
           <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
         </svg>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import type { DemoProps } from "@/demos";
 import { Button } from "@/registry/hadley/button";
@@ -47,7 +48,7 @@ export default function Demo({ values: v }: DemoProps) {
 
   return (
     // The dialog opens inside this box, but its dimmed backdrop covers the whole stage.
-    <div ref={setStage} className="relative grid h-[330px] w-[440px] max-sm:h-[380px] place-items-center [&>div>[aria-hidden]:first-child]:inset-[-100vmax]">
+    <div ref={setStage} className="relative grid h-[410px] w-[440px] place-items-center [&>div>[aria-hidden]:first-child]:inset-[-100vmax]">
       <Modal
         container={stage}
         className="max-w-[400px]"
@@ -73,19 +74,28 @@ export default function Demo({ values: v }: DemoProps) {
             onChange={(e) => setEmail(e.target.value)}
             aria-label="Email"
             placeholder="name@northwind.co"
-            className="h-10 min-w-0 flex-1 rounded-full bg-current/[0.05] px-4 text-[13px] outline-none pointer-coarse:text-[16px] placeholder:text-current/40 focus:bg-current/[0.08]"
+            className="h-10 min-w-0 flex-1 rounded-full bg-current/[0.05] px-4 text-[13px] outline-none transition-colors duration-150 pointer-coarse:text-[16px] placeholder:text-current/45 hover:bg-current/[0.08] focus:bg-current/[0.08]"
           />
           <Button type="submit" variant="soft">
             Add
           </Button>
         </form>
-        <ul className="mt-4 h-[64px] overflow-y-auto text-[13px] leading-8">
-          {[...people].reverse().map((p) => (
-            <li key={p} className="flex justify-between gap-3">
-              <span className="truncate">{p}</span>
-              <span className="text-current/50">Can comment</span>
-            </li>
-          ))}
+        <ul className="-mx-2 mt-3 h-[88px] overflow-y-auto text-[13px]">
+          <AnimatePresence initial={false}>
+            {[...people].reverse().map((p) => (
+              <motion.li key={p} initial={{ height: 0, opacity: 0 }} animate={{ height: 44, opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>
+                <div className="flex h-11 items-center gap-3 px-2">
+                  <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-current/[0.08] text-[11.5px] font-medium uppercase">
+                    {p[0]}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{p}</span>
+                  <Button size="sm" variant="quiet" aria-label={`Remove ${p}`} onClick={() => setPeople(people.filter((x) => x !== p))}>
+                    Remove
+                  </Button>
+                </div>
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
       </Modal>
     </div>

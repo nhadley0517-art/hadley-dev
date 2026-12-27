@@ -88,14 +88,21 @@ export function LoadingButton({ children, onClick, state: controlled, loadingLab
   );
 }
 
-/** An arc that spins, then closes into a ring as a check draws inside it. */
+/** An arc that spins, then clears out for a plain check that draws itself. */
 function Progress({ spinning, finished }: { spinning: boolean; finished: boolean }) {
-  const draw = `[stroke-dasharray:1] ${finished ? "transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none" : ""}`;
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx={8} cy={8} r={6} opacity={0.25} />
-      <circle cx={8} cy={8} r={6} pathLength={1} strokeDashoffset={finished ? 0 : 0.72} className={`origin-center animate-spin [animation-duration:750ms] motion-reduce:animate-none ${spinning ? "" : "[animation-play-state:paused]"} ${draw}`} />
-      <path d="M5.4 8.3 7.2 10.1 10.6 6.2" pathLength={1} strokeDashoffset={finished ? 0 : 1} className={`delay-100 ${finished ? "" : "opacity-0"} ${draw}`} />
+      <g className={`origin-center ${finished ? "scale-50 opacity-0 transition duration-150 ease-out motion-reduce:transition-none" : ""}`}>
+        <circle cx={8} cy={8} r={6} opacity={0.25} />
+        <circle cx={8} cy={8} r={6} pathLength={1} strokeDasharray={1} strokeDashoffset={0.72} className={`origin-center animate-spin [animation-duration:750ms] motion-reduce:animate-none ${spinning ? "" : "[animation-play-state:paused]"}`} />
+      </g>
+      <path
+        d="M3.5 8.5 6.5 11.5 12.5 4.5"
+        pathLength={1}
+        strokeDasharray={1}
+        strokeDashoffset={finished ? 0 : 1}
+        className={finished ? "transition-[stroke-dashoffset] delay-75 duration-250 ease-out motion-reduce:transition-none" : "opacity-0"}
+      />
     </svg>
   );
 }

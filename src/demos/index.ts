@@ -275,7 +275,7 @@ export const demos: Record<string, DemoDef> = {
   "expanding-search": {
     Component: dynamic(() => import("./expanding-search")),
     controls: c.expand,
-    usage: (v) => jsx("ExpandingSearch", ["items={people}", "recent={recent}", 'placeholder="Find a person"', ...attrs(v, c.expand), "onSelect={open}"]),
+    usage: (v) => jsx("ExpandingSearch", ["items={people}", "recent={recent}", 'placeholder="Find a person"', 'align="center"', ...attrs(v, c.expand), "onSelect={open}"]),
   },
   "dropdown-menu": {
     Component: dynamic(() => import("./dropdown-menu")),
@@ -345,7 +345,7 @@ export const demos: Record<string, DemoDef> = {
   "toast": {
     Component: dynamic(() => import("./toast")),
     controls: c.toast,
-    usage: (v) => "const { toasts, toast, dismiss } = useToasts();\n\ntoast({ title: \"Priya can edit now\", action: { label: \"Undo\", onClick: undo } });\n\n" + jsx("Toaster", ["toasts={toasts}", "onDismiss={dismiss}", ...attrs(v, c.toast)]),
+    usage: (v) => "const { toasts, toast, dismiss } = useToasts();\n\ntoast({ title: \"Archived “Hiring plan”\", action: { label: \"Undo\", done: \"“Hiring plan” is back\", onClick: undo } });\n\n" + jsx("Toaster", ["toasts={toasts}", "onDismiss={dismiss}", ...attrs(v, c.toast)]),
   },
   "count-badge": {
     Component: dynamic(() => import("./count-badge")),

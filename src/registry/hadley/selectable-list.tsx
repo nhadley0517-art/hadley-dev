@@ -122,7 +122,7 @@ export function SelectableList({ items, actions, selected, onSelectedChange, cla
               aria-label={item.title}
               checked={picked.includes(item.id)}
               onChange={(e) => toggle(i, (e.nativeEvent as MouseEvent).shiftKey)}
-              className={`${checkbox} transition-colors duration-100 checked:bg-current/7 hover:not-checked:bg-current/4`}
+              className={`${checkbox} transition-colors duration-150 checked:bg-current/7 hover:not-checked:bg-current/4 hover:checked:bg-current/10`}
             />
             <Box />
             <span className="pointer-events-none relative min-w-0 flex-1 truncate">{item.title}</span>
@@ -137,9 +137,9 @@ export function SelectableList({ items, actions, selected, onSelectedChange, cla
 /** What the checkbox before it looks like. The real one is invisible and covers the whole row. */
 function Box({ d = "M3.5 8.5 6.5 11.5 12.5 4.5" }: { d?: string }) {
   return (
-    <span className="pointer-events-none relative grid size-[18px] shrink-0 place-items-center rounded-full bg-current/12 transition-colors duration-100 peer-checked:bg-current peer-indeterminate:bg-current [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100 peer-indeterminate:[&>svg]:opacity-100">
+    <span className="pointer-events-none relative grid size-[18px] shrink-0 place-items-center rounded-full bg-current/12 transition duration-150 ease-out peer-[:hover:not(:checked,:indeterminate)]:bg-current/20 peer-checked:bg-current peer-indeterminate:bg-current peer-active:scale-90 motion-reduce:transition-none [&_path]:transition-[stroke-dashoffset] [&_path]:duration-200 [&_path]:ease-out [&_path]:[stroke-dasharray:1] [&_path]:[stroke-dashoffset:1] peer-checked:[&_path]:[stroke-dashoffset:0] peer-indeterminate:[&_path]:[stroke-dashoffset:0] motion-reduce:[&_path]:transition-none [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100 peer-indeterminate:[&>svg]:opacity-100">
       <svg viewBox="0 0 16 16" className="size-3 stroke-white in-data-some:stroke-[#13181b] dark:stroke-[#13181b] dark:in-data-some:stroke-white" fill="none" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d={d} />
+        <path d={d} pathLength={1} />
       </svg>
     </span>
   );

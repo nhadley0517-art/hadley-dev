@@ -56,7 +56,12 @@ export function CopyButton({ value, label, onCopy, write = (text) => navigator.c
             </svg>
           ))}
         </span>
-        {label}
+        {label && (
+          <span className="grid text-left" aria-hidden>
+            <span className={`col-start-1 row-start-1 transition duration-200 ease-out motion-reduce:transition-none ${status === "Copied" ? "-translate-y-2 opacity-0" : ""}`}>{label}</span>
+            <span className={`col-start-1 row-start-1 transition duration-200 ease-out motion-reduce:transition-none ${status === "Copied" ? "" : "translate-y-2 opacity-0"}`}>Copied</span>
+          </span>
+        )}
       </Button>
       <span role="status" className="sr-only">
         {status === "Copy" ? "" : status}

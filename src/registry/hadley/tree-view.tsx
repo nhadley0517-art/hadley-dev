@@ -121,7 +121,8 @@ export function TreeView({ data, defaultExpanded = [], selected: controlled, def
         >
           <div
             onClick={() => choose(node, false)}
-            className={`flex cursor-default items-center gap-1.5 rounded-[14px] pr-3 -outline-offset-2 outline-current/40 transition-colors duration-150 ${node.id === selected ? "bg-current/8 font-medium" : "hover:bg-current/4"}`}
+            // The fill is a hair shorter than the row, so two neighbors never touch.
+            className={`relative flex cursor-default items-center gap-1.5 rounded-[14px] pr-3 -outline-offset-2 outline-current/40 before:absolute before:inset-x-0 before:inset-y-px before:rounded-[13px] before:transition-colors before:duration-150 ${node.id === selected ? "font-medium before:bg-current/9" : "before:bg-current/0 hover:before:bg-current/5"}`}
             style={{ height: ROW, paddingLeft: 12 + depth * INDENT }}
           >
             <Icon className={`size-3.5 transition-transform ${isOpen ? "rotate-90" : ""} ${folder ? "" : "invisible"}`} style={{ transitionDuration: `${duration}s` }}>

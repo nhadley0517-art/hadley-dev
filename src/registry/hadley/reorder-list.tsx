@@ -143,7 +143,7 @@ export function ReorderList({ items, onReorder, weight = 1, className = "", ...p
               key={item.id}
               data-held={inHand || undefined}
               onPointerDown={(e) => onPointerDown(e, item.id)}
-              className="absolute inset-x-0 top-0 flex cursor-grab select-none scroll-my-14 items-center gap-2 rounded-[20px] bg-white pl-3 pr-4 text-[13.5px] transition-[box-shadow,z-index] duration-200 active:cursor-grabbing data-held:z-10 data-held:shadow-[0_0_0_1px_rgb(19_24_27/0.06),0_14px_30px_-8px_rgb(19_24_27/0.28)] dark:bg-[#1b2125] dark:shadow-none dark:data-held:bg-[#262d32] dark:data-held:shadow-[0_14px_30px_-8px_rgb(0_0_0/0.8)]"
+              className="group absolute inset-x-0 top-0 flex cursor-grab select-none scroll-my-14 items-center gap-2 rounded-[20px] bg-white pl-3 pr-4 text-[13.5px] transition-[box-shadow,z-index] duration-200 active:cursor-grabbing data-held:z-10 data-held:shadow-[0_0_0_1px_rgb(19_24_27/0.06),0_14px_30px_-8px_rgb(19_24_27/0.28)] dark:bg-[#1b2125] dark:shadow-none dark:data-held:bg-[#262d32] dark:data-held:shadow-[0_14px_30px_-8px_rgb(0_0_0/0.8)]"
               style={{ height: ROW }}
               initial={false}
               animate={{
@@ -164,7 +164,7 @@ export function ReorderList({ items, onReorder, weight = 1, className = "", ...p
                 onClick={(e) => e.detail === 0 && toggle(item.id)}
                 onKeyDown={onKeyDown}
                 onBlur={() => byKeyboard && drop(held)}
-                className="grid size-8 shrink-0 cursor-[inherit] touch-none place-items-center rounded-full opacity-35 transition-opacity duration-150 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current/40 in-data-held:opacity-100"
+                className="grid size-8 shrink-0 cursor-[inherit] touch-none place-items-center rounded-full opacity-35 transition-opacity duration-150 group-hover:opacity-70 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current/40 in-data-held:opacity-100"
               >
                 <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
                   <path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" />

@@ -3,6 +3,7 @@
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ditherText } from "./dither-text";
+import { Glide } from "./glide";
 import { pouredTag } from "./poured-tag";
 
 const ease = [0.23, 1, 0.32, 1] as const;
@@ -52,6 +53,7 @@ export function SideNav({
   ...props
 }: SideNavProps) {
   const [innerShut, setInnerShut] = useState(defaultCollapsed);
+  const [over, setOver] = useState<HTMLElement | null>(null);
   const shut = collapsed ?? innerShut;
   const [innerActive, setInnerActive] = useState(defaultActive ?? items[0]?.label);
   const current = items.findIndex((item) => item.label === (active ?? innerActive));
@@ -102,8 +104,12 @@ export function SideNav({
       transition={{ duration: still ? 0 : 0.26, ease }}
       className={`relative z-10 flex flex-col rounded-[20px] bg-white p-2.5 text-[13px] text-[#13181b] dark:bg-[#1b2125] dark:text-white ${className}`}
     >
-      <ul className="relative flex flex-col gap-0.5" onPointerLeave={() => setRow(null)}>
+      <ul className="relative flex flex-col gap-0.5" onPointerLeave={() => {
+        setRow(null);
+        setOver(null);
+      }}>
         <CurrentPlate row={current} still={still} />
+        <Glide at={over} radius={10} className="bg-[#13181b]/[0.045] dark:bg-white/[0.06]" />
         <NameTag name={shut && row !== null ? items[row].label : null} row={row} color={color} grain={grain} />
 
         {items.map((item, i) => (
@@ -117,12 +123,15 @@ export function SideNav({
                 setInnerActive(item.label);
                 onNavigate?.(item.label, e);
               }}
-              onPointerEnter={() => point(i)}
+              onPointerEnter={(e) => {
+                point(i);
+                setOver(shut || i === current || e.pointerType === "touch" ? null : e.currentTarget.parentElement);
+              }}
               onFocus={() => point(i)}
               onBlur={() => setRow(null)}
               className={`flex h-9 items-center gap-3 overflow-hidden rounded-[10px] pl-[11px] transition-[color,background-color,scale] duration-150 active:scale-[0.97] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-current/50 ${
                 shut && row === i ? "text-white" : i === current ? "" : "text-[#13181b]/55 hover:text-[#13181b] dark:text-white/55 dark:hover:text-white"
-              } ${shut || i === current ? "" : "hover:bg-[#13181b]/[0.035] dark:hover:bg-white/[0.05]"}`}
+              }`}
             >
               <span className="grid size-4 shrink-0 place-items-center transition-transform duration-200 [:active>&]:scale-[0.82]">{item.icon}</span>
               {label(item.label, i)}

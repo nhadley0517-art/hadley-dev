@@ -38,8 +38,7 @@ export default function Demo({ values: v }: DemoProps) {
   });
 
   return (
-    // Previews can't take focus, so a scripted hover lights the item instead.
-    <div ref={root} className="flex h-[262px] w-[290px] flex-col items-center gap-3 **:data-hovered:bg-current/7">
+    <div ref={root} className="flex h-[262px] w-[290px] flex-col items-center gap-3">
       <p className="h-5 text-[12.5px] tabular-nums text-[#13181b]/55 dark:text-white/55" aria-live="polite">
         {last}
       </p>

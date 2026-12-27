@@ -90,6 +90,11 @@
           "target": "components/hadley/dither-text.ts"
         },
         {
+          "path": "src/registry/hadley/glide.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/glide.tsx"
+        },
+        {
           "path": "src/registry/hadley/poured-tag.ts",
           "type": "registry:component",
           "target": "components/hadley/poured-tag.ts"
@@ -110,6 +115,11 @@
           "path": "src/registry/hadley/segmented-control.tsx",
           "type": "registry:component",
           "target": "components/hadley/segmented-control.tsx"
+        },
+        {
+          "path": "src/registry/hadley/glide.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/glide.tsx"
         },
         {
           "path": "src/registry/hadley/use-clip.ts",
@@ -250,7 +260,7 @@
       "name": "expanding-search",
       "type": "registry:component",
       "title": "Expanding Search",
-      "description": "A search icon that grows into a field. For a header with no room for a search bar.",
+      "description": "A small search button that opens into a field. For a header with no room for a search bar.",
       "dependencies": [
         "motion"
       ],
@@ -277,6 +287,11 @@
           "path": "src/registry/hadley/dropdown-menu.tsx",
           "type": "registry:component",
           "target": "components/hadley/dropdown-menu.tsx"
+        },
+        {
+          "path": "src/registry/hadley/glide.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/glide.tsx"
         }
       ]
     },
@@ -402,7 +417,7 @@
       "name": "tooltip",
       "type": "registry:component",
       "title": "Tooltip",
-      "description": "A label that waits before it first shows, then opens at once for the next thing you point at.",
+      "description": "A label that waits before it first shows, then glides along to the next thing you point at.",
       "dependencies": [],
       "registryDependencies": [],
       "files": [
@@ -417,7 +432,7 @@
       "name": "command-palette",
       "type": "registry:component",
       "title": "Command Palette",
-      "description": "⌘K, a few letters, Enter. It runs commands from anywhere in your app.",
+      "description": "Every action in your app in one list. Press ⌘K, type what you want to do, and Enter does it.",
       "dependencies": [
         "motion"
       ],
@@ -461,6 +476,11 @@
           "path": "src/registry/hadley/tabs.tsx",
           "type": "registry:component",
           "target": "components/hadley/tabs.tsx"
+        },
+        {
+          "path": "src/registry/hadley/glide.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/glide.tsx"
         }
       ]
     },
@@ -478,6 +498,11 @@
           "path": "src/registry/hadley/breadcrumbs.tsx",
           "type": "registry:component",
           "target": "components/hadley/breadcrumbs.tsx"
+        },
+        {
+          "path": "src/registry/hadley/glide.tsx",
+          "type": "registry:component",
+          "target": "components/hadley/glide.tsx"
         }
       ]
     },

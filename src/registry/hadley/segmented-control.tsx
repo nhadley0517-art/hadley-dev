@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
+import { Glide } from "./glide";
 import { useClip } from "./use-clip";
 
 export type SegmentedControlProps<T extends string> = Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> & {
@@ -20,6 +21,7 @@ export type SegmentedControlProps<T extends string> = Omit<React.ComponentProps<
 export function SegmentedControl<T extends string>({ options, value, defaultValue, onValueChange, bounce = 15, radius = 999, className = "", style, ...props }: SegmentedControlProps<T>) {
   const box = useRef<HTMLDivElement>(null);
   const [inner, setInner] = useState(defaultValue ?? options[0]?.value);
+  const [over, setOver] = useState<HTMLElement | null>(null);
   const current = value ?? inner;
   const at = options.findIndex((o) => o.value === current);
   const inset = Math.max(radius - 4, 2);
@@ -50,9 +52,11 @@ export function SegmentedControl<T extends string>({ options, value, defaultValu
       ref={box}
       role="radiogroup"
       onKeyDown={onKeyDown}
+      onPointerLeave={() => setOver(null)}
       style={{ borderRadius: radius, ...style }}
-      className={`relative inline-flex select-none bg-white p-1 text-[13px] dark:bg-[#1b2125] ${className}`}
+      className={`relative inline-flex select-none gap-0.5 bg-white p-1 text-[13px] dark:bg-[#1b2125] ${className}`}
     >
+      <Glide at={over} radius={inset} className="bg-[#13181b]/5 dark:bg-white/7" />
       {options.map((o, i) => (
         <button
           key={o.value}
@@ -61,8 +65,9 @@ export function SegmentedControl<T extends string>({ options, value, defaultValu
           aria-checked={i === at}
           tabIndex={i === Math.max(at, 0) ? 0 : -1}
           onClick={(e) => choose(o.value, e.detail === 0)}
+          onPointerEnter={(e) => e.pointerType !== "touch" && setOver(e.currentTarget)}
           style={{ borderRadius: inset }}
-          className="h-8 whitespace-nowrap px-4 text-[#13181b]/55 outline-offset-1 transition-colors duration-150 hover:text-[#13181b] focus-visible:outline-2 focus-visible:outline-[#13181b]/40 dark:text-white/55 dark:hover:text-white dark:focus-visible:outline-white/50"
+          className="relative h-8 whitespace-nowrap px-4 text-[#13181b]/55 outline-offset-1 transition-colors duration-150 hover:text-[#13181b] focus-visible:outline-2 focus-visible:outline-[#13181b]/40 dark:text-white/55 dark:hover:text-white dark:focus-visible:outline-white/50"
         >
           {o.label}
         </button>
@@ -75,7 +80,7 @@ export function SegmentedControl<T extends string>({ options, value, defaultValu
           animate={{ clipPath: clip }}
           transition={snap ? { duration: 0 } : { type: "spring", visualDuration: 0.3, bounce: bounce / 100 }}
           style={{ backgroundColor: options[at]?.color }}
-          className={`pointer-events-none absolute inset-0 flex bg-[#13181b] p-1 text-white transition-[background-color] duration-200 ${options[at]?.color ? "" : "dark:bg-white dark:text-[#13181b]"}`}
+          className={`pointer-events-none absolute inset-0 flex gap-0.5 bg-[#13181b] p-1 text-white transition-[background-color] duration-200 ${options[at]?.color ? "" : "dark:bg-white dark:text-[#13181b]"}`}
         >
           {options.map((o) => (
             <span key={o.value} className="flex h-8 items-center whitespace-nowrap px-4">

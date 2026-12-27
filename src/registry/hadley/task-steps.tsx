@@ -115,7 +115,7 @@ function Dot({ number, done, active, forward }: { number: number; done: boolean;
       aria-hidden
       // The next step lights up when the ink reaches it, not before.
       style={{ transitionDelay: active && forward ? "var(--pour)" : "0ms" }}
-      className={`relative grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-medium tabular-nums transition-colors duration-(--pour) ${active ? "bg-current/20" : "bg-current/8"}`}
+      className={`relative grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-medium tabular-nums transition-colors duration-(--pour) ${active ? "bg-current/20" : "bg-current/8 group-enabled:group-hover:bg-current/16"}`}
     >
       <span className={active ? "" : "opacity-55"}>{number}</span>
       <span className={`absolute inset-0 grid place-items-center rounded-full bg-[#13181b] text-white transition duration-(--pour) ${ease} dark:bg-white dark:text-[#13181b] ${done ? "" : "scale-50 opacity-0"}`}>

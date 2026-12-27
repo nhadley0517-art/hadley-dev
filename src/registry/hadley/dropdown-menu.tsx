@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button, type ButtonProps } from "./button";
+import { Glide } from "./glide";
 
 export type MenuItem = {
   label: string;
@@ -31,6 +32,9 @@ type DropdownMenuProps = Omit<ButtonProps, "children" | "onClick"> & {
 export function DropdownMenu({ label, items, align = "start", variant = "soft", className = "", ...props }: DropdownMenuProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  // The item that's lit, and whether a key lit it.
+  const [lit, setLit] = useState<HTMLElement | null>(null);
+  const [keyed, setKeyed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -39,7 +43,11 @@ export function DropdownMenu({ label, items, align = "start", variant = "soft", 
 
   function show(focus?: "first" | "last") {
     // Rendered right away, because a hidden menu can't take focus.
-    flushSync(() => setOpen(true));
+    flushSync(() => {
+      setOpen(true);
+      setLit(null);
+      setKeyed(!!focus);
+    });
     const target = focus ? rows().at(focus === "first" ? 0 : -1) : menu.current;
     target?.focus({ preventScroll: true });
   }
@@ -84,6 +92,7 @@ export function DropdownMenu({ label, items, align = "start", variant = "soft", 
     }
     if (!next) return;
     e.preventDefault();
+    setKeyed(true);
     next.focus();
   }
 
@@ -113,9 +122,13 @@ export function DropdownMenu({ label, items, align = "start", variant = "soft", 
         role="menu"
         tabIndex={-1}
         aria-label={props["aria-label"] ?? (typeof label === "string" ? label : undefined)}
-        onPointerLeave={() => open && menu.current?.focus({ preventScroll: true })}
+        onPointerLeave={() => {
+          setLit(null);
+          if (open) menu.current?.focus({ preventScroll: true });
+        }}
         className={`absolute top-full z-20 mt-1.5 w-max min-w-48 max-w-80 rounded-[20px] bg-white p-1.5 text-[13px] text-[#13181b] shadow-[0_12px_32px_-12px_rgb(19_24_27/0.22)] outline-none ease-[cubic-bezier(0.23,1,0.32,1)] group-has-focus-visible:transition-none motion-reduce:transition-none dark:bg-[#262d32] dark:text-white dark:shadow-none ${align === "start" ? "left-0 origin-top-left" : "right-0 origin-top-right"} ${open ? "transition-[opacity,scale] duration-200" : "invisible scale-96 opacity-0 transition-[opacity,scale,visibility] duration-150"}`}
       >
+        <Glide at={lit} jump={keyed} />
         {items.map((item, i) =>
           item === "separator" ? (
             <div key={i} role="separator" className="h-2" />
@@ -129,11 +142,16 @@ export function DropdownMenu({ label, items, align = "start", variant = "soft", 
               disabled={item.disabled}
               // The pointer moves focus too, so only one item is ever lit.
               onPointerMove={(e) => e.currentTarget.focus({ preventScroll: true })}
+              onPointerEnter={(e) => {
+                setKeyed(false);
+                setLit(e.currentTarget);
+              }}
+              onFocus={(e) => setLit(e.currentTarget)}
               onClick={() => {
                 close();
                 item.onSelect?.();
               }}
-              className={`flex w-full select-none items-center gap-2.5 rounded-[14px] px-3 py-1.5 text-left leading-5 outline-none focus:bg-current/7 disabled:opacity-35 [&_svg]:size-4 [&_svg]:shrink-0 ${item.danger ? "text-[var(--signal,#e4572e)]" : ""}`}
+              className={`relative flex w-full select-none items-center gap-2.5 rounded-[14px] px-3 py-1.5 text-left leading-5 outline-none disabled:opacity-35 [&_svg]:size-4 [&_svg]:shrink-0 ${item.danger ? "text-[var(--signal,#e4572e)]" : ""}`}
             >
               {item.icon}
               <span className="flex-1">

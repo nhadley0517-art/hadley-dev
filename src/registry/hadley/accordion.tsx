@@ -61,10 +61,12 @@ export function Accordion({ items, type = "single", open: controlled, defaultOpe
                 className="group flex min-h-12 w-full items-center justify-between gap-4 rounded-[20px] px-5 py-3 text-left text-[14px] outline-current/40 focus-visible:outline-2"
               >
                 {item.title}
-                <svg viewBox="0 0 16 16" className="size-4 shrink-0 opacity-45 transition-opacity group-hover:opacity-100" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden>
-                  <path d="M3.5 8h9" />
-                  <path d="M8 3.5v9" className="origin-center transition-transform duration-(--speed) group-aria-expanded:rotate-90 motion-reduce:transition-none" />
-                </svg>
+                <span className="-mr-1.5 grid size-7 shrink-0 place-items-center rounded-full bg-current/0 transition-colors duration-150 group-hover:bg-current/8">
+                  <svg viewBox="0 0 16 16" className="size-4 opacity-55 transition-opacity duration-150 group-hover:opacity-100" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden>
+                    <path d="M3.5 8h9" />
+                    <path d="M8 3.5v9" className="origin-center transition-transform duration-(--speed) group-aria-expanded:rotate-90 motion-reduce:transition-none" />
+                  </svg>
+                </span>
               </button>
             </h3>
             {/* A grid row going from 0fr to 1fr is how CSS animates to a height it doesn't know. */}

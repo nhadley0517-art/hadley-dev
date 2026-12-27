@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Glide } from "./glide";
 
 /** The widths of a separator and of the "…" button, in px. */
 const SEPARATOR = 20;
@@ -87,7 +88,7 @@ export function Breadcrumbs({ items, onNavigate, className = "", ...props }: Bre
             <Separator />
             <More onPick={focusCurrent}>
               {items.slice(1, folded + 1).map((_, i) => (
-                <li key={i}>{crumb(i + 1, "flex h-8 w-full items-center rounded-[14px] px-3 text-left hover:bg-[#13181b]/[0.06] dark:hover:bg-white/[0.08]")}</li>
+                <li key={i}>{crumb(i + 1, "relative flex h-8 w-full items-center rounded-[14px] px-3 text-left")}</li>
               ))}
             </More>
           </li>
@@ -109,6 +110,7 @@ function Separator() {
 /** The "…" button and the hidden levels it opens. */
 function More({ onPick, children }: { onPick: () => void; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [over, setOver] = useState<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const reduced = useReducedMotion();
@@ -163,6 +165,8 @@ function More({ onPick, children }: { onPick: () => void; children: React.ReactN
         {open && (
           <motion.ul
             ref={list}
+            onPointerOver={(e) => setOver((e.target as Element).closest<HTMLElement>("a, button"))}
+            onPointerLeave={() => setOver(null)}
             onClick={() => {
               setOpen(false);
               onPick();
@@ -173,6 +177,9 @@ function More({ onPick, children }: { onPick: () => void; children: React.ReactN
             transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
             className="absolute top-full left-0 z-20 mt-1.5 min-w-[180px] origin-top-left rounded-[20px] bg-white p-1.5 text-[#13181b] shadow-[0_12px_32px_-12px_rgb(19_24_27/0.22)] dark:bg-[#262d32] dark:text-white dark:shadow-none"
           >
+            <li role="presentation">
+              <Glide at={over} />
+            </li>
             {children}
           </motion.ul>
         )}
